@@ -16,8 +16,8 @@ while servers still run it.
 
 ## How a version gets tested
 
-1. Add the version to the `e2e` matrix in `.github/workflows/ci.yml`.
-2. Point `dev/compose.yml` at it, and refresh the vendored schemas against it: `GLITCHTIP_VERSION=<version> bun run backend:up`, then `bun run api:schema`.
+1. Add the version and its image digest to the `e2e` matrix in `.github/workflows/ci.yml`.
+2. Point `dev/compose.yml` at the same version and digest, and refresh the vendored schemas against it: `GLITCHTIP_VERSION=<version> bun run backend:up`, then `bun run api:schema`.
 3. `bun run typecheck` shows every place an API shape changed. Fix them in `src/api/`, which is the only code that calls the backend.
 4. Read the release notes and check by hand what the end-to-end suite does not cover: what a plain member sees, invite links and two-step verification.
 5. Update this table.

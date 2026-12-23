@@ -20,6 +20,7 @@ export const Route = createFileRoute('/accept/$memberId/$token')({ component: Ac
 
 // The backend's answers for a link that was used, has expired, or never existed.
 const GONE = [403, 404]
+const isGone = (error: unknown) => error instanceof ApiError && GONE.includes(error.status)
 
 const Joining = { signUp: 'signUp', signIn: 'signIn' } as const
 type Joining = (typeof Joining)[keyof typeof Joining]
@@ -47,7 +48,7 @@ function AcceptInvite() {
       </AuthFrame>
     )
 
-  const gone = invite.error instanceof ApiError && GONE.includes(invite.error.status)
+  const gone = isGone(invite.error)
   if (invite.isError && !gone)
     return (
       <AuthFrame title={text.didntLoad}>
@@ -77,6 +78,8 @@ function AcceptInvite() {
       await queryClient.invalidateQueries({ queryKey: organizationKeys.all })
       await open()
     } catch (error) {
+      // Someone else used the link while this page was open: asking again shows that it is gone.
+      if (isGone(error) && (await invite.refetch()).isError) return
       setMessage(explain(error, text.acceptAction))
     } finally {
       setBusy(false)

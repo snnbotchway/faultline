@@ -5,6 +5,10 @@ All notable changes to Faultline are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-23
+
+Tested against GlitchTip 7.0.0 and 7.0.3.
+
 ### Changed
 
 - Works with GlitchTip 7.0.3 and is tested against it; 7.0.0 stays supported.
@@ -138,7 +142,8 @@ The first release. Tested against GlitchTip 7.0.0.
 - Performance (`/:org/performance/transaction-groups`): transactions ranked by the time they take, with tabs for repeated queries, those slower this week (and the release they slowed down at) and failing ones. A transaction shows its all-time figures, a 7-day chart and where an average request spends its time; on a desktop it opens beside the list. Breakdowns, charts and repeated queries need GlitchTip's cold storage.
 - Logs (`/:org/logs`): search, filters by level, service, environment, host and project with counts, a time window and logs per hour, a log's attributes, and the other logs in its trace.
 
-[Unreleased]: https://github.com/snnbotchway/faultline/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/snnbotchway/faultline/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/snnbotchway/faultline/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/snnbotchway/faultline/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/snnbotchway/faultline/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/snnbotchway/faultline/compare/v0.2.1...v0.3.0

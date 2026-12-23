@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/snnbotchway/faultline)](https://github.com/snnbotchway/faultline/releases/latest)
 [![Licence: MIT](https://img.shields.io/github/license/snnbotchway/faultline)](LICENSE)
 [![Image on GHCR](https://img.shields.io/badge/image-ghcr.io%2Fsnnbotchway%2Ffaultline-2496ED?logo=docker&logoColor=white)](https://github.com/snnbotchway/faultline/pkgs/container/faultline)
-[![Tested against GlitchTip 7.0.0](https://img.shields.io/badge/GlitchTip-7.0.0-6C5FC7)](docs/compatibility.md)
+[![Tested against GlitchTip 7.0.3](https://img.shields.io/badge/GlitchTip-7.0.3-6C5FC7)](docs/compatibility.md)
 
 **A modern frontend for self-hosted [GlitchTip](https://glitchtip.com).** It covers every screen of the stock GlitchTip UI: issues, uptime monitors and status pages, performance, logs, releases, alerts, usage, settings and sign-in. It ships in English, French and Norwegian Bokmål, and runs against an unmodified GlitchTip backend.
 
@@ -76,7 +76,7 @@ Set GlitchTip's `GLITCHTIP_DOMAIN` to Faultline's public URL, so the links in al
 
 ## Compatibility
 
-Every release is tested in CI against a real GlitchTip backend. Faultline 0.4.1 is tested against GlitchTip 7.0.0; [docs/compatibility.md](docs/compatibility.md) lists every release, and the organisation slugs that clash with backend paths.
+Every release is tested in CI against a real GlitchTip backend. Faultline 0.4.2 is tested against GlitchTip 7.0.0 and 7.0.3; [docs/compatibility.md](docs/compatibility.md) lists every release, and the organisation slugs that clash with backend paths.
 
 ## Develop
 

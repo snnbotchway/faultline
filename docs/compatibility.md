@@ -6,6 +6,7 @@ while servers still run it.
 
 | Faultline | GlitchTip backend | Tested in CI |
 |---|---|---|
+| 0.4.2 | 7.0.0, 7.0.3 | yes |
 | 0.4.1 | 7.0.0 | yes |
 | 0.4.0 | 7.0.0 | yes |
 | 0.3.0 | 7.0.0 | yes |

@@ -24,7 +24,7 @@ services:
   valkey:
     image: valkey/valkey:8
   web:
-    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3}
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3@sha256:c25e1eb4cfdab78e58a9a32e6a91e2ba883151c3424ae82673b275318436150a}
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_started }
@@ -51,10 +51,9 @@ services:
     environment:
       BACKEND_URL: http://web:8000
     ports: ["127.0.0.1:${FAULTLINE_PORT:-8620}:8080"]
-  # The same image under a base path, for the sub-path e2e test, in front of a GlitchTip under the same path.
   web-subpath:
     profiles: [app]
-    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3}
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3@sha256:c25e1eb4cfdab78e58a9a32e6a91e2ba883151c3424ae82673b275318436150a}
     depends_on:
       web: { condition: service_healthy }
     environment:

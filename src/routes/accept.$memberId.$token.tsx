@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { acceptInvite, inviteQuery } from '@/api/account'
 import { SessionStatus, sessionQuery, type Session } from '@/api/auth'
-import { ApiError } from '@/api/client'
+import { HttpStatus, hasStatus } from '@/api/client'
 import { explain } from '@/api/errors'
 import { instanceSettingsQuery, organizationKeys, organizationsQuery } from '@/api/organizations'
 import { Button } from '@/components/ui/button'
@@ -18,8 +18,7 @@ import { signOut } from '@/lib/session'
 export const Route = createFileRoute('/accept/$memberId/$token')({ component: AcceptInvite })
 
 // The backend's answers for a link that was used, has expired, or never existed.
-const GONE = [403, 404]
-const isGone = (error: unknown) => error instanceof ApiError && GONE.includes(error.status)
+const isGone = (error: unknown) => hasStatus(error, HttpStatus.forbidden) || hasStatus(error, HttpStatus.notFound)
 
 const Joining = { signUp: 'signUp', signIn: 'signIn' } as const
 type Joining = (typeof Joining)[keyof typeof Joining]

@@ -51,8 +51,8 @@ const collect = (ids: number[]) => (results: UseQueryResult<TrendDay[]>[]) => {
 // GlitchTip keys a transaction's trend and span breakdown by its name, whatever its method: across the
 // organization before 7.0.1, within its project since. Repeated queries go by name across the projects asked for.
 function useTrendScope() {
-  const version = useQuery(instanceSettingsQuery).data?.version
-  return isAtLeast(version, '7.0.1') ? NameScope.project : NameScope.organization
+  const settings = useQuery(instanceSettingsQuery)
+  return { trendScope: isAtLeast(settings.data?.version, '7.0.1') ? NameScope.project : NameScope.organization, scopePending: settings.isPending }
 }
 
 function useWeek(org: string, updatedAt: number) {
@@ -73,7 +73,7 @@ export function useTransactions(org: string, search: Pick<PerformanceSearch, 'or
   const patterns = useQuery(nPlusOneQuery(org, { project }))
   const projects = useQuery(projectsQuery(org)).data
   const { axis, marks } = useWeek(org, list.dataUpdatedAt)
-  const trendScope = useTrendScope()
+  const { trendScope, scopePending } = useTrendScope()
 
   const groups = list.data
   const trendIds = useMemo(
@@ -128,7 +128,7 @@ export function useTransactions(org: string, search: Pick<PerformanceSearch, 'or
     // transaction, so a shared name never shows a share, a link or a regression it then loses; when that
     // or the repeats fail, they cannot be counted.
     countingRepeats: patterns.isPending || all.isPending,
-    countingSlower: all.isPending || settled < trendIds.length,
+    countingSlower: all.isPending || scopePending || settled < trendIds.length,
     repeatsFailed: patterns.isError || all.isError,
     slowerFailed: all.isError,
     failed: list.isError,
@@ -150,14 +150,14 @@ export function useTransaction(org: string, id: string) {
   const all = useQuery(transactionGroupsQuery(org, {}))
   const everything = all.data
   const { axis, marks } = useWeek(org, trend.dataUpdatedAt)
-  const trendScope = useTrendScope()
+  const { trendScope, scopePending } = useTrendScope()
   const detail = useMemo(() => {
-    if (!group.data || !spans.data || !trend.data || !everything) return undefined
+    if (!group.data || !spans.data || !trend.data || !everything || scopePending) return undefined
     const shared = sharesName(everything, trendScope)(group.data)
     const time = spanTimePerRequest(trend.data, axis, Math.max(1, spans.data.length))
     const slower = shared ? undefined : regression(time)
     return { group: group.data, request: averageRequest(group.data, spans.data, trend.data), time, slower, since: slower && releaseAt(marks, axis, slower.since), shared }
-  }, [group.data, spans.data, trend.data, everything, axis, marks, trendScope])
+  }, [group.data, spans.data, trend.data, everything, axis, marks, trendScope, scopePending])
   const error = group.error ?? spans.error ?? trend.error ?? all.error
   return {
     detail,

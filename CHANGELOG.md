@@ -11,6 +11,7 @@ All notable changes to Faultline are listed here. The format follows
 
 ### Fixed
 
+- On GlitchTip 7.0.1 and later, a transaction that shares its name with one in another project is flagged when it gets slower, and its page no longer says the chart counts both.
 - An invitation that someone else accepts while you have it open says it was already used, not that you lack permission.
 
 ## [0.4.1] - 2026-11-15

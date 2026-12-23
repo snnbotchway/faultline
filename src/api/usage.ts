@@ -16,7 +16,7 @@ export type UsageDay = { date: string; counts: UsageCounts }
 
 // GlitchTip counts ten logs or ten uptime checks as one billed event, and its usage endpoints report the billed
 // figure. Mirrors `USAGE_WEIGHTS` (`log_count`, `uptime_check_event_count`) in GlitchTip 7.0.3,
-// `apps/organizations_ext/models.py:50`.
+// `apps/organizations_ext/models.py:39`.
 const BILLED_PER_ARRIVED = 0.1
 // Whole, whatever float the backend sent (`116.80000000000001`).
 const arrived = (billed: number) => Math.round(billed / BILLED_PER_ARRIVED)

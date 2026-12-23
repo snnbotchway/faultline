@@ -15,7 +15,6 @@ import { SocialButtons } from '@/features/auth/social'
 import { useT } from '@/i18n'
 import { signOut } from '@/lib/session'
 
-// The link in an invitation email. Anyone holding it may accept, signed in or not.
 export const Route = createFileRoute('/accept/$memberId/$token')({ component: AcceptInvite })
 
 // The backend's answers for a link that was used, has expired, or never existed.
@@ -78,7 +77,6 @@ function AcceptInvite() {
       await queryClient.invalidateQueries({ queryKey: organizationKeys.all })
       await open()
     } catch (error) {
-      // Someone else used the link while this page was open: asking again shows that it is gone.
       if (isGone(error) && (await invite.refetch()).isError) return
       setMessage(explain(error, text.acceptAction))
     } finally {

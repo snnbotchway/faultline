@@ -11,7 +11,6 @@ test('the inbox lists the seeded issues, grouped as new, spiking and ongoing', a
   await expect(spiking.getByRole('listitem')).toHaveCount(2)
   await expect(spiking).toContainText('Mobile money gateway did not respond within 30s')
   await expect(page.getByRole('region', { name: 'New' })).toContainText('Unexpected token < in JSON at position 0')
-  // No other test resolves this one; they run at the same time.
   await expect(page.getByRole('region', { name: 'Ongoing' })).toContainText('Loading chunk 412 failed')
 })
 

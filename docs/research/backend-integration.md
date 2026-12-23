@@ -9,7 +9,7 @@ Verified against a live 7.0.0 instance (the dev backend in `dev/compose.yml`, se
 
 Citations are repo-relative: `FE src/app/...` and `BE glitchtip/...`. "Live" means it was run with curl against 7.0.0.
 
-Rechecked against 7.0.3 (`BE` `v7.0.3`, 2026-12-22) from the source diff and a live instance. Rows that changed name the version; line numbers stay those of v7.0.0.
+It also covers 7.0.3 (`BE` `v7.0.3`, 2026-12-22): a row names the version where the two differ. Line numbers are those of v7.0.0.
 Machine-readable specs: `GET /api/openapi.json` (REST, `ENABLE_OPENAPI`), `GET /_allauth/openapi.json` (allauth headless, `HEADLESS_SERVE_SPECIFICATION=True`, `BE glitchtip/settings.py:1484`). The FE generates types from both (`FE package.json` scripts `openapi-typescript`, `openapi-typescript-allauth`).
 
 ---
@@ -57,7 +57,7 @@ Logged-in test: **HTTP status of `GET /auth/session`**: 200 means authenticated,
 | WebAuthn keys | `GET /account/authenticators/webauthn` (creation options in `data.creation_options`), `POST {name,credential}`, `DELETE {authenticators:[id]}` | | | `multi-factor-auth.service.ts:232-279` |
 
 Endpoints that exist and the stock SPA never calls (all in `/_allauth/openapi.json`): `GET /config`, `POST /auth/reauthenticate`, `POST /auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, `auth/webauthn/login` (passkey login), `auth/provider/token`, `auth/provider/signup` (GET/POST, needed when an IdP returns no email: flow id `provider_signup`), `auth/email/verify/resend`, `account/email` (allauth's own; stock uses GlitchTip's `/api/0/users/{id}/emails/` instead), `account/phone`, `auth/code/confirm`.
-Reauth is effectively off (`ACCOUNT_REAUTHENTICATION_TIMEOUT = SESSION_COOKIE_AGE`, `BE settings.py:1472`).
+Reauth is effectively off (`ACCOUNT_REAUTHENTICATION_TIMEOUT = SESSION_COOKIE_AGE`, `BE settings.py:1472`; since 7.0.1 `MFA_REAUTHENTICATION_REQUIRED = False` instead).
 
 `GET /config` (live): `{account:{login_methods:["email"],is_open_for_signup:true,email_verification_by_code_enabled:false,...},socialaccount:{providers:[]},mfa:{supported_types:["totp","webauthn","recovery_codes"],passkey_login_enabled:true}}`.
 
@@ -128,7 +128,7 @@ Faultline never shows the backend's sentences. It words each error by allauth's 
 | `DELETE .../account/providers` | 400 `no_password`, `no_verified_email` or `disconnect_last` when disconnecting would leave no way to sign in; `account_not_found` |
 | `POST .../auth/provider/redirect` with `process=connect` | A failed connection comes back to the `callback_url` with `?error=…&error_process=connect` |
 | Any `.../account/*` endpoint after the session ended | 401 with `meta.is_authenticated` not `true`. Faultline treats that as signed out; sign-in endpoints keep their own 401 handling |
-| Any `.../account/*` endpoint that needs a fresh sign-in | 401 with `meta.is_authenticated: true` and a `reauthenticate` (or `mfa_reauthenticate`) flow, not pending (`allauth/headless/base/views.py` `ReauthenticationResponse`). Faultline says "Sign in again to make this change." `ACCOUNT_REAUTHENTICATION_TIMEOUT` equals the session age, so it does not appear in practice |
+| Any `.../account/*` endpoint that needs a fresh sign-in | 401 with `meta.is_authenticated: true` and a `reauthenticate` (or `mfa_reauthenticate`) flow, not pending (`allauth/headless/base/views.py` `ReauthenticationResponse`). Faultline says "Sign in again to make this change." `ACCOUNT_REAUTHENTICATION_TIMEOUT` equals the session age (since 7.0.1, `MFA_REAUTHENTICATION_REQUIRED` is off instead), so it does not appear in practice |
 | Every allauth text input, passwords included | Stripped before validation (Django `CharField`, `strip=True`): a password of only spaces is `required`, outer spaces do not count towards the 8 characters, and the stored password has none |
 | `POST .../auth/2fa/authenticate` after the pending sign-in expired | 401 with no pending flow, the same as signed out |
 
@@ -175,7 +175,7 @@ Query syntax (parsed with `shlex.split`, falling back to whitespace split; `BE s
 | `is:unresolved\|resolved\|ignored` | Status |
 | `level:fatal\|error\|warning\|info\|debug\|sample` | Level |
 | `has:<tagkey>` | Issue has any value for the tag |
-| `<key>:<value>` | Tag equality (e.g. `browser:Chrome`, `release:1.2.0`, `user.email:x`). Quotes stripped: `"key":"value"` works as the tag links do. One value per key; no OR, no negation |
+| `<key>:<value>` | Tag equality (e.g. `browser:Chrome`, `release:1.2.0`, `user.email:x`). Quotes stripped: `"key":"value"` works as the tag links do. One value per key; no OR, no negation. Since 7.0.1 `assigned:` is a filter of its own (`me`, `my_teams`, `none`, `#team-slug`, or a member's email), not a tag |
 | bare word(s) | Full-text search over the issue index. **The first bare token ends structured parsing**: everything from there on is joined into the text search. Put filters first |
 | `word*` | If any `*` appears in the text, becomes `title ILIKE %word%` OR FTS. |
 | a UUID | Event lookup: filters to issues containing that event, sets `X-Sentry-Direct-Hit: 1`, and `matchingEventId` is filled; stock then navigates to `/:org/issues/:id/events/:matchingEventId` |
@@ -305,7 +305,7 @@ Since 7.0.1 the emailed links and `LOGIN_URL` are absolute, built from `GLITCHTI
 | Cold storage | Span breakdowns (`transaction-groups/{id}/spans/`), daily trends (`.../trend/`), `span-groups/` and `n-plus-one/` read cold storage. They need `GLITCHTIP_ENABLE_DUCKDB=true` and a store (`GLITCHTIP_COLD_STORAGE_DIR`, or a bucket via `GLITCHTIP_COLD_STORAGE_BUCKET` / `AWS_STORAGE_BUCKET_NAME`). Without them every one answers `200 []`, so "off" and "no data" look the same. The directory must outlive the container | `BE glitchtip/settings.py:436-460`; live |
 | Span promotion | Spans wait in staging for about five minutes before a scheduled task moves them to cold storage, so new transactions show in the list at once and in breakdowns later. All four cold-storage endpoints default to the last 7 days | `BE apps/performance/promotion.py`; live |
 | Trend counts | A trend day's `transactionCount` counts a request once per span group it touched (summed per-hour distincts from the rollup); divide by the number of span groups for requests. There is no per-group count, so a day with a new span group over-counts requests | live; `BE apps/performance/cold_storage.py` `query_transaction_trend` |
-| Keyed by name | `transaction-groups/{id}/trend/` and `.../spans/` look the group up and then filter cold storage by `transaction_name` only: every group with that name, in any project and with any method, is mixed in. Neither endpoint takes `project` (the trend query function does, but the route does not pass it). `n-plus-one/` groups by name too, and takes `project` | `BE apps/performance/api.py`, `cold_storage.py` |
+| Keyed by name | `transaction-groups/{id}/trend/` and `.../spans/` look the group up and then filter cold storage by `transaction_name` only: every group with that name, in any project and with any method, is mixed in. Neither endpoint takes `project` (the trend query function does, but the route does not pass it). Since 7.0.1 both routes pass the group's own project, so only the methods of one project are mixed. `n-plus-one/` groups by name too, and takes `project` | `BE apps/performance/api.py`, `cold_storage.py` |
 | Repeated queries | `n-plus-one/` lists a span description that runs more than five times in one request, per transaction name (no group id; match on `transactionName`) with `spansPerTxn`, `avgDuration`, `totalTime`, `transactionCount` | live |
 | Log search | `query` matches the log body only, case-insensitively. Pages are up to 200 logs; `X-Hits` on the first page, capped at `X-Max-Hits: 1000` | live |
 | Log stats | `logs/stats/` gives hourly counts per level and filters by project, level, service, environment and time; it ignores the text search, host and trace | live |

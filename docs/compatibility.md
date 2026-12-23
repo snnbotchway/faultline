@@ -1,7 +1,8 @@
 # Compatibility
 
 Faultline talks to an unmodified GlitchTip backend. GlitchTip's API is not a stable public contract,
-so each Faultline release lists the backend versions its end-to-end suite ran against.
+so each Faultline release lists the backend versions its end-to-end suite ran against. Keep the older version in the matrix
+while servers still run it.
 
 | Faultline | GlitchTip backend | Tested in CI |
 |---|---|---|
@@ -16,9 +17,10 @@ so each Faultline release lists the backend versions its end-to-end suite ran ag
 ## How a version gets tested
 
 1. Add the version to the `e2e` matrix in `.github/workflows/ci.yml`.
-2. Refresh the vendored schemas against it: `GLITCHTIP_VERSION=<version> bun run backend:up`, then `bun run api:schema`.
+2. Point `dev/compose.yml` at it, and refresh the vendored schemas against it: `GLITCHTIP_VERSION=<version> bun run backend:up`, then `bun run api:schema`.
 3. `bun run typecheck` shows every place an API shape changed. Fix them in `src/api/`, which is the only code that calls the backend.
-4. Update this table.
+4. Read the release notes and check by hand what the end-to-end suite does not cover: what a plain member sees, invite links and two-step verification.
+5. Update this table.
 
 ## Organisation slugs that clash with backend paths
 

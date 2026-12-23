@@ -5,6 +5,14 @@ All notable changes to Faultline are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Works with GlitchTip 7.0.3 and is tested against it; 7.0.0 stays supported.
+
+### Fixed
+
+- An invitation that someone else accepts while you have it open says it was already used, not that you lack permission.
+
 ## [0.4.1] - 2026-11-15
 
 Tested against GlitchTip 7.0.0.

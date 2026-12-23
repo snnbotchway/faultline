@@ -5,7 +5,7 @@ export const MAX_PAGE_SIZE = 100
 
 export type Cursors = { next?: string; previous?: string }
 
-// GlitchTip 7.0.0 wraps the header in a Python set literal: {'<…>; rel="next"; …'}.
+// GlitchTip (7.0.0 to 7.0.3) wraps the header in a Python set literal: {'<…>; rel="next"; …'}.
 export function parseLinkHeader(header: string | null): Cursors {
   const cursors: Cursors = {}
   if (!header) return cursors

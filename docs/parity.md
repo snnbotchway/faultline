@@ -1,6 +1,7 @@
 # Faultline parity checklist (stock GlitchTip 7.0.0 UI)
 
 Source of truth: `glitchtip-frontend` tag **v7.0.0** (`f2d8ae6`, Angular 22 + Material, 2026-11-09), cross-checked with `glitchtip-backend` **v7.0.0** (`ff0d7bb`) and a live 7.0.0 instance. The served bundle matches the tag (`copy for AI`, `termsUpdate20261121Dismissed`, `glitchtip-sidenav-collapsed` all present).
+What this file says about the 7.0.0 backend was rechecked against 7.0.3 and still holds. The stock UI itself was not compared again.
 Wire-level detail (auth, CSRF, search syntax, proxy paths) lives in [research/backend-integration.md](research/backend-integration.md).
 
 Conventions

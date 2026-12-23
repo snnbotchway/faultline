@@ -15,7 +15,7 @@ export type UsageCounts = Record<UsageKind, number>
 export type UsageDay = { date: string; counts: UsageCounts }
 
 // GlitchTip counts ten logs or ten uptime checks as one billed event, and its usage endpoints report the billed
-// figure. Mirrors `USAGE_WEIGHTS` (`log_count`, `uptime_check_event_count`) in GlitchTip 7.0.0,
+// figure. Mirrors `USAGE_WEIGHTS` (`log_count`, `uptime_check_event_count`) in GlitchTip 7.0.3,
 // `apps/organizations_ext/models.py:50`.
 const BILLED_PER_ARRIVED = 0.1
 // Whole, whatever float the backend sent (`116.80000000000001`).
@@ -57,7 +57,7 @@ export const usagePeriodQuery = (org: string) =>
   })
 
 /**
- * The same period a day at a time, for the bars only. GlitchTip 7.0.0 buckets hours into days in the server's time
+ * The same period a day at a time, for the bars only. GlitchTip buckets hours into days in the server's time
  * zone but lists UTC dates, so off UTC a day can be missed and the days need not add up to the period
  * (`apps/stripe/api.py:427`).
  */
@@ -95,13 +95,13 @@ export function usageHours(now: number): { start: string; end: string } {
   return { start: new Date(start).toISOString(), end: new Date(end).toISOString() }
 }
 
-// GlitchTip 7.0.0 answers one `stats_v2` request at a time per worker, so more at once only queue there and hold up
+// GlitchTip answers one `stats_v2` request at a time per worker, so more at once only queue there and hold up
 // the rest of the page.
 const projectTurns = inTurns(4)
 
 /**
  * One kind's daily counts for one project over the 30 days before `now`, the period's own clock, so they refetch with
- * the period and add up to its total. Hourly, because the backend's daily buckets count only each day's first hour.
+ * the period and add up to its total. Hourly, because before GlitchTip 7.0.1 a daily bucket counts only its first hour.
  */
 export const projectUsageQuery = (org: string, kind: ProjectKind, id: string, now: number) =>
   queryOptions({

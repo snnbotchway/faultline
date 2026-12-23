@@ -3,7 +3,7 @@ import { fetchAllPages, parseLinkHeader } from './pagination'
 
 const next = 'cD0yMDI2LTExLTE0KzExJTNBNDAlM0EzNy4wODE1MzglMkIwMCUzQTAw'
 
-test('reads cursors from the set-literal Link header GlitchTip 7.0.0 sends', () => {
+test('reads cursors from the set-literal Link header GlitchTip sends', () => {
   const header = `{'<http://x/api/0/organizations/demo-co/issues/?limit=3>; rel="previous"; results="false", <http://x/api/0/organizations/demo-co/issues/?cursor=${next}&limit=3>; rel="next"; results="true"; cursor="${next}"'}`
   expect(parseLinkHeader(header)).toEqual({ next })
 })

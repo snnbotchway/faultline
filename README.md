@@ -68,7 +68,7 @@ Set GlitchTip's `GLITCHTIP_DOMAIN` to Faultline's public URL, so the links in al
 | `PORT` | `8080` | Port Faultline listens on inside the container. |
 | `BASE_PATH` | (empty) | Serve Faultline under a prefix such as `/faultline`, for a proxy that shares one host between apps. Letters, digits and `. _ ~ - /` only. See below. |
 
-**Under a `BASE_PATH`**, give GlitchTip the same `BASE_PATH` and set its `GLITCHTIP_DOMAIN` to the URL with the prefix (`https://example.com/faultline`), so its admin, alert emails and DSNs use it too. GlitchTip 7.0.0 still serves its admin styles from `/static/` and sends password-reset and email-confirmation links to the root, outside the prefix. Faultline writes the prefix into a copy of the app under `/tmp`, so a read-only root filesystem needs a tmpfs there.
+**Under a `BASE_PATH`**, give GlitchTip the same `BASE_PATH` and set its `GLITCHTIP_DOMAIN` to the URL with the prefix (`https://example.com/faultline`), so its admin, alert emails and DSNs use it too. Use GlitchTip 7.0.2 or later there: older versions serve the admin styles from `/static/`, outside the prefix, and before 7.0.1 password-reset and email-confirmation links went to the root too. Faultline writes the prefix into a copy of the app under `/tmp`, so a read-only root filesystem needs a tmpfs there.
 
 **Behind a TLS proxy** that forwards the original `Host` header (Caddy, Traefik, Tailscale Serve, most nginx setups), nothing else is needed. If your proxy rewrites `Host`, add Faultline's URL to GlitchTip's `CSRF_TRUSTED_ORIGINS`.
 
@@ -84,7 +84,7 @@ You need [Bun](https://bun.sh) and Docker.
 
 ```sh
 bun install
-bun run backend:up && bun run seed:performance   # GlitchTip 7.0.0 with demo issues, transactions and logs on :8600
+bun run backend:up && bun run seed:performance   # GlitchTip 7.0.3 with demo issues, transactions and logs on :8600
 bun run dev                                      # http://localhost:5190, demo@example.com / demo-pass-123
 ```
 

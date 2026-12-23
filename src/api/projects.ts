@@ -97,7 +97,7 @@ export const projectActivityQuery = (org: string, id: string) =>
             query: {
               category: 'error',
               field: 'sum(quantity)',
-              // 7.0.0 counts only the first hour of each bucket, so the days are summed from hours.
+              // Before 7.0.1 a daily bucket counts only its first hour, so the days are summed from hours.
               interval: '1h',
               project,
               start: new Date(days[0]!).toISOString(),
@@ -178,7 +178,7 @@ export const projectActions = {
         params: { path: { ...projectPath(org, project), team_slug: team } },
       }),
     ),
-  // A key's rate limit is left unset: GlitchTip 7.0.0 stores it but does not enforce it.
+  // A key's rate limit is left unset: GlitchTip (7.0.0 to 7.0.3) stores it but does not enforce it.
   createKey: async (org: string, project: string, name: string) =>
     unwrap(await api.POST('/api/0/projects/{organization_id_or_slug}/{project_slug}/keys/', { params: { path: projectPath(org, project) }, body: { name } })),
   removeKey: async (org: string, project: string, keyId: string) =>

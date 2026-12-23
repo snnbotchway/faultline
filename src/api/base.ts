@@ -8,7 +8,7 @@ export const BASE_PATH = basePathOf(import.meta.env.BASE_URL)
 export const withBase = (path: string) => `${BASE_PATH}${path}`
 
 /**
- * An absolute address the backend built, with the base exactly once. GlitchTip joins GLITCHTIP_DOMAIN, which
+ * An absolute address the backend built, with the base exactly once. Before 7.0.1, GlitchTip joins GLITCHTIP_DOMAIN, which
  * carries the base, to routes that carry it too, so some of its addresses have it twice.
  */
 export function backendAddress(address: string, base = BASE_PATH) {

@@ -350,7 +350,9 @@ export interface paths {
         put?: never;
         /**
          * Chunk Upload
-         * @description Upload one or more gzipped files to save
+         * @description Upload chunks to save. The multipart field names the encoding: `file`
+         *     is uncompressed, `file_gzip` is gzipped. Clients fall back to `file`
+         *     when they support none of the advertised compressions.
          */
         post: operations["apps_files_api_chunk_upload"];
         delete?: never;
@@ -2281,10 +2283,6 @@ export interface components {
         };
         /** SocialAppSchema */
         SocialAppSchema: {
-            /** Scopes */
-            scopes: string[];
-            /** Brand */
-            brand: string;
             /** Name */
             name: string;
             /**
@@ -2294,6 +2292,10 @@ export interface components {
             client_id: string;
             /** Provider */
             provider: string;
+            /** Scopes */
+            scopes: string[];
+            /** Brand */
+            brand: string;
         };
         /** LoginSettingsOut */
         LoginSettingsOut: {
@@ -2319,6 +2321,11 @@ export interface components {
         };
         /** APITokenSchema */
         APITokenSchema: {
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
             /** Id */
             id: number;
             /** Label */
@@ -2327,18 +2334,9 @@ export interface components {
             scopes: string[];
             /** Token */
             token: string;
-            /**
-             * Created
-             * Format: date-time
-             */
-            created: string;
         };
         /** SocialAccountSchema */
         SocialAccountSchema: {
-            /** Email */
-            email: string | null;
-            /** Username */
-            username: string | null;
             /** ID */
             id?: number | null;
             /** Provider */
@@ -2355,6 +2353,10 @@ export interface components {
              * Format: date-time
              */
             dateJoined: string;
+            /** Email */
+            email: string | null;
+            /** Username */
+            username: string | null;
         };
         /** UserOptions */
         UserOptions: {
@@ -2371,8 +2373,29 @@ export interface components {
         };
         /** UserSchema */
         UserSchema: {
+            /** Last Login */
+            lastLogin?: string | null;
+            /**
+             * Superuser Status
+             * @description Designates that this user has all permissions without explicitly assigning them.
+             * @default false
+             */
+            isSuperuser: boolean;
             /** Id */
             id: string;
+            /**
+             * Active
+             * @description Designates whether this user should be treated as active. Unselect this instead of deleting accounts.
+             * @default true
+             */
+            isActive: boolean;
+            /** Name */
+            name?: string | null;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
             options: components["schemas"]["UserOptions"];
             /**
              * Username
@@ -2384,31 +2407,10 @@ export interface components {
              * Format: date-time
              */
             dateJoined: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
             /** Haspasswordauth */
             hasPasswordAuth: boolean;
             /** Identities */
             identities: components["schemas"]["SocialAccountSchema"][];
-            /** Last Login */
-            lastLogin?: string | null;
-            /**
-             * Superuser Status
-             * @description Designates that this user has all permissions without explicitly assigning them.
-             * @default false
-             */
-            isSuperuser: boolean;
-            /**
-             * Active
-             * @description Designates whether this user should be treated as active. Unselect this instead of deleting accounts.
-             * @default true
-             */
-            isActive: boolean;
-            /** Name */
-            name?: string | null;
         };
         /** Input */
         Input: {
@@ -2425,10 +2427,10 @@ export interface components {
         };
         /** APITokenIn */
         APITokenIn: {
-            /** Scopes */
-            scopes: number;
             /** Label */
             label?: string | null;
+            /** Scopes */
+            scopes: number;
         };
         /** EventIngestOut */
         EventIngestOut: {
@@ -3094,13 +3096,6 @@ export interface components {
         };
         /** ProjectAlertSchema */
         ProjectAlertSchema: {
-            /** Alertrecipients */
-            alertRecipients: components["schemas"]["AlertRecipientSchema"][];
-            /**
-             * Environments
-             * @description Only alert on events and uptime monitors from these environments. Empty matches every environment.
-             */
-            environments: string[];
             /** ID */
             id?: number | null;
             /** Name */
@@ -3115,6 +3110,13 @@ export interface components {
              * @default false
              */
             uptime: boolean;
+            /**
+             * Environments
+             * @description Only alert on events and uptime monitors from these environments. Empty matches every environment.
+             */
+            environments: string[];
+            /** Alertrecipients */
+            alertRecipients: components["schemas"]["AlertRecipientSchema"][];
         };
         /** EmailAlertRecipientIn */
         EmailAlertRecipientIn: {
@@ -3135,13 +3137,6 @@ export interface components {
         ProjectAlertIn: {
             /** Name */
             name?: string | null;
-            /**
-             * Environments
-             * @description Only alert on events and uptime monitors from these environments. Empty matches every environment.
-             */
-            environments?: string[];
-            /** Alertrecipients */
-            alertRecipients?: (components["schemas"]["EmailAlertRecipientIn"] | components["schemas"]["WebhookAlertRecipientIn"] | components["schemas"]["ZulipAlertRecipientIn"])[] | null;
             /** Timespan Minutes */
             timespanMinutes?: number | null;
             /** Quantity */
@@ -3152,6 +3147,13 @@ export interface components {
              * @default false
              */
             uptime: boolean;
+            /**
+             * Environments
+             * @description Only alert on events and uptime monitors from these environments. Empty matches every environment.
+             */
+            environments?: string[];
+            /** Alertrecipients */
+            alertRecipients?: (components["schemas"]["EmailAlertRecipientIn"] | components["schemas"]["WebhookAlertRecipientIn"] | components["schemas"]["ZulipAlertRecipientIn"])[] | null;
         };
         /** WebhookAlertRecipientIn */
         WebhookAlertRecipientIn: {
@@ -3257,8 +3259,6 @@ export interface components {
         };
         /** EnvironmentProjectSchema */
         EnvironmentProjectSchema: {
-            /** Name */
-            name: string;
             /** ID */
             id?: number | null;
             /**
@@ -3266,6 +3266,8 @@ export interface components {
              * @default false
              */
             isHidden: boolean;
+            /** Name */
+            name: string;
         };
         /** EnvironmentProjectIn */
         EnvironmentProjectIn: {
@@ -3288,6 +3290,8 @@ export interface components {
         };
         /** CommentSchema */
         CommentSchema: {
+            /** ID */
+            id?: number | null;
             /** Data */
             data: {
                 [key: string]: string;
@@ -3303,15 +3307,13 @@ export interface components {
              */
             dateCreated: string;
             user: components["schemas"]["CommentUserSchema"] | null;
-            /** ID */
-            id?: number | null;
         };
         /** CommentUserSchema */
         CommentUserSchema: {
-            /** Id */
-            id: string;
             /** Email */
             email: string;
+            /** Id */
+            id: string;
         };
         /** PostCommentSchema */
         PostCommentSchema: {
@@ -3399,10 +3401,8 @@ export interface components {
         };
         /** IssueEventSchema */
         IssueEventSchema: {
-            /** Platform */
-            platform?: string | null;
-            /** Errors */
-            errors?: components["schemas"]["EventProcessingError"][] | null;
+            /** Title */
+            title: string;
             /** Id */
             id: string;
             /** Eventid */
@@ -3460,8 +3460,10 @@ export interface components {
             sdk?: {
                 [key: string]: unknown;
             } | null;
-            /** Title */
-            title: string;
+            /** Platform */
+            platform?: string | null;
+            /** Errors */
+            errors?: components["schemas"]["EventProcessingError"][] | null;
         };
         /** MessageEntry */
         MessageEntry: {
@@ -3590,6 +3592,14 @@ export interface components {
         };
         /** UserReportSchema */
         UserReportSchema: {
+            /** ID */
+            id?: number | null;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Comments */
+            comments: string;
             /** Eventid */
             eventID: string;
             /** Event */
@@ -3603,24 +3613,18 @@ export interface components {
             dateCreated: string;
             /** User */
             user?: string | null;
-            /** ID */
-            id?: number | null;
-            /** Name */
-            name: string;
-            /** Email */
-            email: string;
-            /** Comments */
-            comments: string;
         };
         /**
          * IssueEventJsonSchema
          * @description Represents a more raw view of the event, built with open source (legacy) Sentry compatibility
          */
         IssueEventJsonSchema: {
-            /** Platform */
-            platform?: string | null;
-            /** Errors */
-            errors?: components["schemas"]["EventProcessingError"][] | null;
+            /** Title */
+            title: string;
+            /** Transaction */
+            transaction: string;
+            /** Tags */
+            tags: Record<string, never>;
             /** Event Id */
             event_id: string;
             /** Timestamp */
@@ -3666,12 +3670,10 @@ export interface components {
              * @default []
              */
             hashes: string[];
-            /** Title */
-            title: string;
-            /** Transaction */
-            transaction: string;
-            /** Tags */
-            tags: Record<string, never>;
+            /** Platform */
+            platform?: string | null;
+            /** Errors */
+            errors?: components["schemas"]["EventProcessingError"][] | null;
         };
         /**
          * EventStatusDisplay
@@ -3772,6 +3774,8 @@ export interface components {
         IssueEventTypeDisplay: "default" | "error" | "csp";
         /** IssueReleaseSchema */
         IssueReleaseSchema: {
+            /** Version */
+            version: string;
             /** Shortversion */
             shortVersion: string;
             /**
@@ -3781,8 +3785,6 @@ export interface components {
             dateCreated: string;
             /** Datereleased */
             dateReleased: string | null;
-            /** Version */
-            version: string;
         };
         /**
          * LogLevelDisplay
@@ -3791,14 +3793,14 @@ export interface components {
         LogLevelDisplay: "sample" | "debug" | "info" | "warning" | "error" | "fatal";
         /** ProjectReference */
         ProjectReference: {
-            /** Id */
-            id: string;
             /** Platform */
             platform?: string | null;
             /** Slug */
             slug?: string | null;
             /** Name */
             name: string;
+            /** Id */
+            id: string;
         };
         /**
          * EventStatusEnum
@@ -3843,6 +3845,10 @@ export interface components {
         };
         /** IssueSchema */
         IssueSchema: {
+            /** Title */
+            title: string;
+            /** Culprit */
+            culprit?: string | null;
             /** Id */
             id: string;
             /** Count */
@@ -3903,10 +3909,6 @@ export interface components {
              */
             lastSeen: string;
             assignedTo?: components["schemas"]["IssueActorSchema"] | null;
-            /** Title */
-            title: string;
-            /** Culprit */
-            culprit?: string | null;
         };
         /** ShortIdLookupSchema */
         ShortIdLookupSchema: {
@@ -4197,6 +4199,23 @@ export interface components {
              * @description The name of the organization
              */
             name: string;
+            /**
+             * Slug
+             * @description The name in all lowercase, suitable for URL identification
+             */
+            slug: string;
+            /**
+             * Is Accepting Events
+             * @description When false, every incoming event for this organization is rejected with a 429. Set by hand only: quota enforcement uses event_throttle_rate instead, so this stays off until someone turns it back on.
+             * @default true
+             */
+            isAcceptingEvents: boolean;
+            /**
+             * Event Throttle Rate
+             * @description Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.
+             * @default 0
+             */
+            eventThrottleRate: number;
             /** Id */
             id: string;
             /**
@@ -4234,23 +4253,6 @@ export interface components {
              * @default false
              */
             require2fa: boolean;
-            /**
-             * Slug
-             * @description The name in all lowercase, suitable for URL identification
-             */
-            slug: string;
-            /**
-             * Is Accepting Events
-             * @description When false, every incoming event for this organization is rejected with a 429. Set by hand only: quota enforcement uses event_throttle_rate instead, so this stays off until someone turns it back on.
-             * @default true
-             */
-            isAcceptingEvents: boolean;
-            /**
-             * Event Throttle Rate
-             * @description Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.
-             * @default 0
-             */
-            eventThrottleRate: number;
         };
         /** OrganizationDetailSchema */
         OrganizationDetailSchema: {
@@ -4259,6 +4261,35 @@ export interface components {
              * @description The name of the organization
              */
             name: string;
+            /**
+             * Slug
+             * @description The name in all lowercase, suitable for URL identification
+             */
+            slug: string;
+            /**
+             * Is Accepting Events
+             * @description When false, every incoming event for this organization is rejected with a 429. Set by hand only: quota enforcement uses event_throttle_rate instead, so this stays off until someone turns it back on.
+             * @default true
+             */
+            isAcceptingEvents: boolean;
+            /**
+             * Event Throttle Rate
+             * @description Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.
+             * @default 0
+             */
+            eventThrottleRate: number;
+            /**
+             * Open Membership
+             * @description Allow any organization member to join any team
+             * @default true
+             */
+            openMembership: boolean;
+            /** Projects */
+            projects: components["schemas"]["ProjectTeamSchema"][];
+            /** Teams */
+            teams: components["schemas"]["TeamSchema"][];
+            /** Access */
+            access: ("org:read" | "org:write" | "org:admin" | "org:integrations" | "member:read" | "member:write" | "member:admin" | "team:read" | "team:write" | "team:admin" | "project:read" | "project:write" | "project:admin" | "project:releases" | "event:read" | "event:write" | "event:admin")[];
             /** Id */
             id: string;
             /**
@@ -4296,35 +4327,6 @@ export interface components {
              * @default false
              */
             require2fa: boolean;
-            /**
-             * Slug
-             * @description The name in all lowercase, suitable for URL identification
-             */
-            slug: string;
-            /**
-             * Is Accepting Events
-             * @description When false, every incoming event for this organization is rejected with a 429. Set by hand only: quota enforcement uses event_throttle_rate instead, so this stays off until someone turns it back on.
-             * @default true
-             */
-            isAcceptingEvents: boolean;
-            /**
-             * Event Throttle Rate
-             * @description Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.
-             * @default 0
-             */
-            eventThrottleRate: number;
-            /** Projects */
-            projects: components["schemas"]["ProjectTeamSchema"][];
-            /** Teams */
-            teams: components["schemas"]["TeamSchema"][];
-            /** Access */
-            access: ("org:read" | "org:write" | "org:admin" | "org:integrations" | "member:read" | "member:write" | "member:admin" | "team:read" | "team:write" | "team:admin" | "project:read" | "project:write" | "project:admin" | "project:releases" | "event:read" | "event:write" | "event:admin")[];
-            /**
-             * Open Membership
-             * @description Allow any organization member to join any team
-             * @default true
-             */
-            openMembership: boolean;
         };
         /**
          * ProjectTeamSchema
@@ -4420,10 +4422,10 @@ export interface components {
          * @description Used in relations including organization projects
          */
         TeamSlugSchema: {
-            /** Id */
-            id: string;
             /** Slug */
             slug: string;
+            /** Id */
+            id: string;
         };
         /** OrganizationInSchema */
         OrganizationInSchema: {
@@ -4603,14 +4605,6 @@ export interface components {
         };
         /** OrganizationSocialAppSchema */
         OrganizationSocialAppSchema: {
-            /** Serverurl */
-            serverUrl: string | null;
-            /** Brand */
-            brand: string;
-            /** Callbackurl */
-            callbackUrl: string | null;
-            /** Loginurl */
-            loginUrl: string;
             /** ID */
             id?: number | null;
             /** Name */
@@ -4624,6 +4618,14 @@ export interface components {
              * @description App ID, or consumer key
              */
             clientID: string;
+            /** Serverurl */
+            serverUrl: string | null;
+            /** Brand */
+            brand: string;
+            /** Callbackurl */
+            callbackUrl: string | null;
+            /** Loginurl */
+            loginUrl: string;
         };
         /**
          * OrganizationSocialAppIn
@@ -4690,10 +4692,10 @@ export interface components {
         };
         /** TransactionGroupSchema */
         TransactionGroupSchema: {
-            /** Project */
-            project: number;
             /** Id */
             id: number;
+            /** Project */
+            project: number;
             /** Transaction */
             transaction: string;
             /** Op */
@@ -4922,24 +4924,11 @@ export interface components {
             eventThrottleRate: number;
             organization: components["schemas"]["OrganizationSchema"];
         };
-        /** ProjectIn */
-        ProjectIn: {
-            /** Name */
-            name: string;
-            /** Slug */
-            slug?: string | null;
-            /** Platform */
-            platform?: string | null;
-            /** Eventthrottlerate */
-            eventThrottleRate?: number | null;
-        };
         /**
-         * ProjectSchema
-         * @description A project is an organizational unit for GlitchTip events. It may contain
-         *     DSN keys, be connected to exactly one organization, and provide user permissions
-         *     through teams.
+         * ProjectOrganizationTeamSchema
+         * @description Project detail with organization and related teams
          */
-        ProjectSchema: {
+        ProjectOrganizationTeamSchema: {
             /** Name */
             name: string;
             /** Slug */
@@ -5005,6 +4994,104 @@ export interface components {
              * @default 0
              */
             eventThrottleRate: number;
+            organization: components["schemas"]["OrganizationSchema"];
+            /** Teams */
+            teams: components["schemas"]["TeamSlugSchema"][];
+        };
+        /** ProjectUpdate */
+        ProjectUpdate: {
+            /** Name */
+            name?: string;
+            /** Slug */
+            slug?: string | null;
+            /** Platform */
+            platform?: string | null;
+            /** Eventthrottlerate */
+            eventThrottleRate?: number;
+        };
+        /**
+         * ProjectSchema
+         * @description A project is an organizational unit for GlitchTip events. It may contain
+         *     DSN keys, be connected to exactly one organization, and provide user permissions
+         *     through teams.
+         */
+        ProjectSchema: {
+            /** First Event */
+            firstEvent?: string | null;
+            /** Name */
+            name: string;
+            /** Scrubipaddresses */
+            scrubIPAddresses: boolean;
+            /** Slug */
+            slug?: string | null;
+            /** Platform */
+            platform?: string | null;
+            /**
+             * Event Throttle Rate
+             * @description Probability (in percent) on how many events are throttled. Used for throttling at project level
+             * @default 0
+             */
+            eventThrottleRate: number;
+            /** Id */
+            id: string;
+            /**
+             * Avatar
+             * @default {
+             *       "avatarType": "",
+             *       "avatarUuid": null
+             *     }
+             */
+            avatar: {
+                [key: string]: string | null;
+            };
+            /**
+             * Color
+             * @default
+             */
+            color: string;
+            /**
+             * Features
+             * @default []
+             */
+            features: string[];
+            /**
+             * Hasaccess
+             * @default true
+             */
+            hasAccess: boolean;
+            /**
+             * Isbookmarked
+             * @default false
+             */
+            isBookmarked: boolean;
+            /**
+             * Isinternal
+             * @default false
+             */
+            isInternal: boolean;
+            /** Ismember */
+            isMember: boolean;
+            /**
+             * Ispublic
+             * @default false
+             */
+            isPublic: boolean;
+            /**
+             * Datecreated
+             * Format: date-time
+             */
+            dateCreated: string;
+        };
+        /** ProjectIn */
+        ProjectIn: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug?: string | null;
+            /** Platform */
+            platform?: string | null;
+            /** Eventthrottlerate */
+            eventThrottleRate?: number;
         };
         /** KeyRateLimit */
         KeyRateLimit: {
@@ -5088,8 +5175,6 @@ export interface components {
         };
         /** StripeNestedPriceSchema */
         StripeNestedPriceSchema: {
-            /** Stripeid */
-            stripeID: string;
             /** Price */
             price: string;
             /**
@@ -5097,22 +5182,24 @@ export interface components {
              * @default month
              */
             interval: string;
+            /** Stripeid */
+            stripeID: string;
         };
         /** StripeProductExpandedPriceSchema */
         StripeProductExpandedPriceSchema: {
-            /** Stripeid */
-            stripeID: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Events */
+            events: number;
             defaultPrice: components["schemas"]["StripeNestedPriceSchema"];
             /** Prices */
             prices: components["schemas"]["StripeNestedPriceSchema"][];
             /** Marketingfeatures */
             marketingFeatures: string[];
-            /** Events */
-            events: number;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string;
+            /** Stripeid */
+            stripeID: string;
         };
         /**
          * CollectionMethod
@@ -5121,25 +5208,19 @@ export interface components {
         CollectionMethod: "charge_automatically" | "send_invoice";
         /** StripeProductSchema */
         StripeProductSchema: {
-            /** Stripeid */
-            stripeID: string;
-            /** Events */
-            events: number;
             /** Name */
             name: string;
             /** Description */
             description: string;
+            /** Events */
+            events: number;
             /** Default Price */
             default_price_id?: string | null;
+            /** Stripeid */
+            stripeID: string;
         };
         /** StripeSubscriptionSchema */
         StripeSubscriptionSchema: {
-            /** Stripeid */
-            stripeID: string;
-            product: components["schemas"]["StripeProductSchema"];
-            price: components["schemas"]["StripeNestedPriceSchema"];
-            status: components["schemas"]["SubscriptionStatus"] | null;
-            collectionMethod: components["schemas"]["CollectionMethod"];
             /**
              * Created
              * Format: date-time
@@ -5164,6 +5245,12 @@ export interface components {
             subscriptionCycleStart?: string | null;
             /** Subscription Cycle End */
             subscriptionCycleEnd?: string | null;
+            product: components["schemas"]["StripeProductSchema"];
+            price: components["schemas"]["StripeNestedPriceSchema"];
+            status: components["schemas"]["SubscriptionStatus"] | null;
+            collectionMethod: components["schemas"]["CollectionMethod"];
+            /** Stripeid */
+            stripeID: string;
         };
         /**
          * SubscriptionStatus
@@ -5280,13 +5367,6 @@ export interface components {
         };
         /** RepositorySchema */
         RepositorySchema: {
-            /** Id */
-            id: string;
-            /**
-             * Datecreated
-             * Format: date-time
-             */
-            dateCreated: string;
             /** Name */
             name: string;
             /**
@@ -5301,6 +5381,13 @@ export interface components {
             status: string;
             /** Provider */
             provider?: Record<string, never> | null;
+            /** Id */
+            id: string;
+            /**
+             * Datecreated
+             * Format: date-time
+             */
+            dateCreated: string;
         };
         /** RepositoryIn */
         RepositoryIn: {
@@ -5358,11 +5445,6 @@ export interface components {
         };
         /** MonitorCheckSchema */
         MonitorCheckSchema: {
-            /**
-             * Startcheck
-             * Format: date-time
-             */
-            startCheck: string;
             /** Is Up */
             isUp: boolean;
             /**
@@ -5370,30 +5452,19 @@ export interface components {
              * @default 0
              */
             reason: number | null;
+            /**
+             * Startcheck
+             * Format: date-time
+             */
+            startCheck: string;
+            /** Reasondetail */
+            reasonDetail?: string | null;
         };
         /** MonitorSchema */
         MonitorSchema: {
-            /** Projectid */
-            projectID: string | null;
-            /** Environmentid */
-            environmentID: number | null;
-            /** Isup */
-            isUp: boolean | null;
-            /** Lastchange */
-            lastChange: string | null;
-            /** Heartbeatendpoint */
-            heartbeatEndpoint: string | null;
-            /** Projectname */
-            projectName?: string | null;
-            /** Envname */
-            envName?: string | null;
-            /** Checks */
-            checks: components["schemas"]["MonitorCheckSchema"][];
-            /** Organizationid */
-            organizationID: number;
-            monitorType: components["schemas"]["MonitorType"];
             /** ID */
             id?: number | null;
+            monitorType: components["schemas"]["MonitorType"];
             /**
              * Endpoint Id
              * @description Used for referencing heartbeat endpoint
@@ -5431,6 +5502,24 @@ export interface components {
              * @default 1
              */
             confirmationThreshold: number;
+            /** Projectid */
+            projectID: string | null;
+            /** Environmentid */
+            environmentID: number | null;
+            /** Isup */
+            isUp: boolean | null;
+            /** Lastchange */
+            lastChange: string | null;
+            /** Heartbeatendpoint */
+            heartbeatEndpoint: string | null;
+            /** Projectname */
+            projectName?: string | null;
+            /** Envname */
+            envName?: string | null;
+            /** Checks */
+            checks: components["schemas"]["MonitorCheckSchema"][];
+            /** Organizationid */
+            organizationID: number;
         };
         /**
          * MonitorType
@@ -5439,23 +5528,6 @@ export interface components {
         MonitorType: "Ping" | "GET" | "POST" | "TCP Port" | "SSL" | "Heartbeat";
         /** MonitorIn */
         MonitorIn: {
-            /** Expectedbody */
-            expectedBody: string;
-            /** Expectedstatus */
-            expectedStatus: number | null;
-            /** Interval */
-            interval: number;
-            /** Timeout */
-            timeout: number | null;
-            /**
-             * Confirmationthreshold
-             * @default 1
-             */
-            confirmationThreshold: number;
-            /** Project */
-            project?: string | null;
-            /** Environmentid */
-            environmentID?: number | null;
             /**
              * Monitor Type
              * @default Ping
@@ -5465,6 +5537,23 @@ export interface components {
             name: string;
             /** Url */
             url?: string | null;
+            /** Interval */
+            interval: number;
+            /**
+             * Confirmationthreshold
+             * @default 1
+             */
+            confirmationThreshold: number;
+            /** Expectedbody */
+            expectedBody: string;
+            /** Expectedstatus */
+            expectedStatus: number | null;
+            /** Timeout */
+            timeout: number | null;
+            /** Project */
+            project?: string | null;
+            /** Environmentid */
+            environmentID?: number | null;
         };
         /**
          * MonitorCheckResponseTimeSchema
@@ -5476,6 +5565,8 @@ export interface components {
              * Format: date-time
              */
             startCheck: string;
+            /** Reasondetail */
+            reasonDetail?: string | null;
             /** Is Up */
             isUp: boolean;
             /**
@@ -5552,27 +5643,27 @@ export interface components {
         };
         /** StatusPageSchema */
         StatusPageSchema: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug?: string | null;
             /**
              * Is Public
              * @description When true, the status page URL is publicly accessible
              */
             isPublic: boolean;
-            /** Name */
-            name: string;
             /** Monitors */
             monitors: components["schemas"]["MonitorSchema"][];
-            /** Slug */
-            slug?: string | null;
         };
         /** StatusPageIn */
         StatusPageIn: {
+            /** Name */
+            name: string;
             /**
              * Ispublic
              * @default false
              */
             isPublic: boolean;
-            /** Name */
-            name: string;
         };
         /** UserDetailSchema */
         UserDetailSchema: {
@@ -5619,18 +5710,18 @@ export interface components {
         };
         /** UserIn */
         UserIn: {
-            options: components["schemas"]["UserOptions"];
             /** Name */
             name?: string | null;
+            options: components["schemas"]["UserOptions"];
         };
         /** EmailAddressSchema */
         EmailAddressSchema: {
+            /** Email Address */
+            email: string;
             /** Isprimary */
             isPrimary: boolean;
             /** Isverified */
             isVerified: boolean;
-            /** Email Address */
-            email: string;
         };
         /** EmailAddressIn */
         EmailAddressIn: {
@@ -5684,22 +5775,6 @@ export interface components {
         };
         /** ReleaseSchema */
         ReleaseSchema: {
-            /** Ref */
-            ref?: string | null;
-            /** Datereleased */
-            dateReleased: string | null;
-            /** Version */
-            version: string;
-            /**
-             * Datecreated
-             * Format: date-time
-             */
-            dateCreated: string;
-            /** Shortversion */
-            shortVersion: string;
-            /** Projects */
-            projects: components["schemas"]["NameSlugProjectSchema"][];
-            repository?: components["schemas"]["ReleaseRepositorySchema"] | null;
             /** Url */
             url?: string | null;
             /** Data */
@@ -5714,6 +5789,22 @@ export interface components {
              * @default 0
              */
             deployCount: number;
+            /** Projects */
+            projects: components["schemas"]["NameSlugProjectSchema"][];
+            /** Version */
+            version: string;
+            /**
+             * Datecreated
+             * Format: date-time
+             */
+            dateCreated: string;
+            /** Datereleased */
+            dateReleased: string | null;
+            /** Shortversion */
+            shortVersion: string;
+            repository?: components["schemas"]["ReleaseRepositorySchema"] | null;
+            /** Ref */
+            ref?: string | null;
         };
         /** ReleaseIn */
         ReleaseIn: {
@@ -5767,15 +5858,6 @@ export interface components {
         };
         /** DeploySchema */
         DeploySchema: {
-            /**
-             * Datecreated
-             * Format: date-time
-             */
-            dateCreated: string;
-            /** Datestarted */
-            dateStarted: string | null;
-            /** Datefinished */
-            dateFinished: string | null;
             /** ID */
             id?: number | null;
             /** Environment */
@@ -5785,6 +5867,15 @@ export interface components {
              * @default
              */
             url: string | null;
+            /**
+             * Datecreated
+             * Format: date-time
+             */
+            dateCreated: string;
+            /** Datestarted */
+            dateStarted: string | null;
+            /** Datefinished */
+            dateFinished: string | null;
         };
         /** DeployIn */
         DeployIn: {
@@ -6485,8 +6576,10 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
+                    /** File */
+                    file?: string[] | null;
                     /** File Gzip */
-                    file_gzip: string[];
+                    file_gzip?: string[] | null;
                 };
             };
         };
@@ -8282,7 +8375,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectOrganizationSchema"];
+                    "application/json": components["schemas"]["ProjectOrganizationTeamSchema"];
                 };
             };
         };
@@ -8299,7 +8392,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectIn"];
+                "application/json": components["schemas"]["ProjectUpdate"];
             };
         };
         responses: {
@@ -8385,7 +8478,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectSchema"];
+                    "application/json": components["schemas"]["ProjectTeamSchema"];
                 };
             };
         };

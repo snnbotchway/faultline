@@ -3,7 +3,7 @@
   "info": {
     "version": "1",
     "title": "django-allauth: Headless API",
-    "description": "# Introduction\n\nWelcome to the django-allauth API specification. This API is intended to be\nconsumed by two different kind of clients:\n\n- Web applications running in a **browser** context. For example, a\n  single-page React application, to which the end user can navigate using a web\n  browser.\n\n- Applications, **apps** for short, executing in non-browser contexts. For example,\n  a mobile Android or iOS application.\n\nThe security considerations for these two usage types are different. In a\nbrowser context, cookies play a role.  Without taking special precautions, your\nweb application may be vulnerable to Cross-Site Request Forgery attacks.  For\nmobile applications, this does not apply.\n\nThe API can be used for both use cases. Differences in handling of security is\nautomatically adjusted for, based on the request path used to make the API call.\nFor example, signing up can either be done using the\n`/_allauth/browser/v1/auth/signup` or the `/_allauth/app/v1/auth/signup`\nendpoint. For the **browser** usage, session cookies and CSRF protection\napplies. For the **app** usage, cookies play no role, instead, a session token\nis used.  The paths of all endpoints are documented in the form of\n`/_allauth/{client}/v1/auth/signup`. Depending on the client type (`{client}`),\nthere may be slight differences in request/response handling.  This is\ndocumented where applicable.\n\n\n# Scope\n\nThe following functionality is all in scope and handled as part of this API:\n\n- Regular accounts:\n  - Login\n  - Signup\n  - Password forgotten\n  - Manage email (add, remove, verify, select a different primary)\n  - Change password.\n  - Verification of email addresses.\n- Two-Factor Authentication:\n  - Authentication using an authenticator code\n  - (De)activate TOTP\n  - (Re)generate recovery codes\n  - \"Trust this browser\"\n- Third-party providers:\n  - Authenticate by performing a browser-level redirect (synchronous request).\n  - Authenticate by means of a provider token.\n  - Connect additional provider accounts.\n  - Disconnect existing provider accounts.\n  - Setting a password in case no password was set, yet.\n  - Querying additional information before signing up.\n- Session management:\n  - Listing all sessions for a user.\n  - Signing out of any of those sessions.\n\n\n# Browser Usage\n\nFor web applications running in a browser, routing needs to be setup correctly\nsuch that the sessions initiated at the backend are accessible in the frontend.\n\n## Routing\n\nWhen using the API in a browser context, regular Django sessions are used, along\nwith the usual session cookies. There are several options for setting up the\nrouting of your application.\n\n\n###  Single Domain Routing\n\nWith single domain, path-based routing, both your frontend and backend are\nserved from the same domain, for example `https://app.org`. You will have to\nmake sure that some paths are served by the frontend, and others by the backend.\n\n\n### Sub-domain Routing\n\nWith sub-domain based routing, the frontend and backend are served from\ndifferent domains.  However, as session cookies are used, these different\ndomains must share common main domain.\n\nFor example, you may use `app.project.org` for the frontend, which\ninterfaces with the backend over at `backend.project.org`.  In this\nsetup, Django will need to be configured with:\n\n```\nSESSION_COOKIE_DOMAIN = \"project.org\"\nCSRF_COOKIE_DOMAIN = \"project.org\"\n```\n\nIf your organization hosts unrelated applications, for example, a CMS for\nmarketing purposes, on the top level domain (`project.org`), it is not advisable\nto set the session cookie domain to `project.org`, as those other applications\ncould get access to the session cookie. In that case, it is advised to use\n`backend.app.project.org` for the backend, and set the session cookie domain to\n`app.project.org`.\n\n\n# App Usage\n\nFor app based usage, cookies play no role, yet, sessions are still used. When a\nuser walks through the authentication flow, a session is created.  Having an\nauthenticated session is proof that the user is allowed to further interact with\nthe backend. Unauthenticated sessions are also needed to remember state while\nthe user proceeds to go over the required steps necessary to authenticate.\n\n\n## Session Tokens\n\nGiven that there is no cookie to point to the session, the header\n`X-Session-Token` is used instead. The way of working is as follows:\n\n- If you do not have a session token yet, do not send the `X-Session-Token` header.\n\n- When making requests, session tokens can appear in the metadata\n  (`meta.session_token`) of authentication related responses. If a session\n  token appears, store it (overwriting any previous session token), and ensure\n  to add the token to the `X-Session-Token` header of all subsequent requests.\n\n- When receiving an authentication related response with status code 410\n  (`Gone`), that is meant to indicate that the session is no longer valid.\n  Remove the session token and start clean.\n\n\n## Access Tokens\n\nWhile session tokens are required to handle the authentication process,\ndepending on your requirements, a different type of token may be needed once\nauthenticated.\n\nFor example, your app likely needs access to other APIs as well. These APIs may\n even be implemented using different technologies, in which case having a\n stateless token, possibly a JWT encoding the user ID, might be a good fit.\n\nIn this API and its implementation no assumptions, and no (limiting) design\ndecisions are made in this regard. The token strategy of django-allauth is\npluggable, such that you can expose your own access token when the user\nauthenticates. As for as the API specification is concerned, the access token\nwill appear in the response of metadata (`meta.access_token`) of a successful\nauthentication request. How you can customize the token strategy can be found\nover at the documentation of the `allauth.headless` Django application.\n\n\n# Responses\n\nUnless documented otherwise, responses are objects with the following\nproperties:\n- The `status`, matching the HTTP status code.\n- Data, if any, is returned as part of the `data` key.\n- Metadata, if any, is returned as part of the `meta` key.\n- Errors, if any, are listed in the `errors` key.\n\n\n# Authentication Flows\n\nIn order to become authenticated, the user must complete a flow, potentially\nconsisting of several steps. For example:\n- A login, after which the user is authenticated.\n- A Login, followed by two-factor authentication, after which the user is\n  authenticated.\n- A signup, followed by mandatory email verification, after which the user is\n  authenticated.\n\nThe API signals to the client that (re)authentication is required by means of a\n`401` or `410` status code:\n- Not authenticated: status `401`.\n- Re-authentication required: status `401`, with `meta.is_authenticated = true`.\n- Invalid session: status `410`. This only occurs for clients of type `app`.\n\nAll authentication related responses have status `401` or `410`, and,\n`meta.is_authenticated` indicating whether authentication, or re-authentication\nis required.\n\nThe flows the client can perform to initiate or complete the authentication are\ncommunicates as part of authentication related responses. The authentication can\nbe initiated by means of these flows:\n- Login using a local account (`login`).\n- Signup for a local account (`signup`).\n- Login or signup using the third-party provider redirect flow (`provider_redirect`).\n- Login or signup by handing over a third-party provider retrieved elsewhere (`provider_token`).\n- Login using a special code (`login_by_code`).\n- Login using a passkey (`mfa_login_webauthn`).\n- Signup using a passkey (`mfa_signup_webauthn`).\n\nDepending on the state of the account, and the configuration of django-allauth, the flows above\ncan either lead to becoming directly authenticated, or, to followup flows:\n- Provider signup (`provider_signup`).\n- Email verification (`verify_email`).\n- Phone verification (`phone_email`).\n- Two-factor authentication required (TOTP, recovery codes, or WebAuthn) (`mfa_authenticate`).\n- Trust this browser (`mfa_trust`).\n\nWhile authenticated, re-authentication may be required to safeguard the account when sensitive actions\nare performed. The re-authentication flows are the following:\n- Re-authenticate using password (`reauthenticate`).\n- Re-authenticate using a 2FA authenticator (TOTP, recovery codes, or WebAuthn) (`mfa_reauthenticate`).\n\n\n# Security Considerations\n\n## Input Sanitization\n\nThe Django framework, by design, does *not* perform input sanitization. For\nexample, there is nothing preventing end users from signing up using `<script>`\nor `Robert'); DROP TABLE students` as a first name. Django relies on its\ntemplate language for proper escaping of such values and mitigate any XSS\nattacks.\n\nAs a result, any `allauth.headless` client **must** have proper XSS protection\nin place as well. Be prepared that, for example, the WebAuthn endpoints could\nreturn authenticator names as follows:\n\n    {\n      \"name\": \"<script>alert(1)</script>\",\n      \"credential\": {\n        \"type\": \"public-key\",\n        ...\n      }\n    }",
+    "description": "# Introduction\n\nWelcome to the django-allauth API specification. This API is intended to be\nconsumed by two different kind of clients:\n\n- Web applications running in a **browser** context. For example, a\n  single-page React application, to which the end user can navigate using a web\n  browser.\n\n- Applications, **apps** for short, executing in non-browser contexts. For example,\n  a mobile Android or iOS application.\n\nThe security considerations for these two usage types are different. In a\nbrowser context, cookies play a role.  Without taking special precautions, your\nweb application may be vulnerable to Cross-Site Request Forgery attacks.  For\nmobile applications, this does not apply.\n\nThe API can be used for both use cases. Differences in handling of security is\nautomatically adjusted for, based on the request path used to make the API call.\nFor example, signing up can either be done using the\n`/_allauth/browser/v1/auth/signup` or the `/_allauth/app/v1/auth/signup`\nendpoint. For the **browser** usage, session cookies and CSRF protection\napplies. For the **app** usage, cookies play no role, instead, a session token\nis used.  The paths of all endpoints are documented in the form of\n`/_allauth/{client}/v1/auth/signup`. Depending on the client type (`{client}`),\nthere may be slight differences in request/response handling.  This is\ndocumented where applicable.\n\n\n# Scope\n\nThe following functionality is all in scope and handled as part of this API:\n\n- Regular accounts:\n  - Login\n  - Signup\n  - Password forgotten\n  - Manage email (add, remove, verify, select a different primary)\n  - Change password.\n  - Verification of email addresses.\n- Two-Factor Authentication:\n  - Authentication using an authenticator code\n  - (De)activate TOTP\n  - (Re)generate recovery codes\n  - \"Trust this browser\"\n- Third-party providers:\n  - Authenticate by performing a browser-level redirect (synchronous request).\n  - Authenticate by means of a provider token.\n  - Connect additional provider accounts.\n  - Disconnect existing provider accounts.\n  - Setting a password in case no password was set, yet.\n  - Querying additional information before signing up.\n- Session management:\n  - Listing all sessions for a user.\n  - Signing out of any of those sessions.\n\n\n# Browser Usage\n\nFor web applications running in a browser, routing needs to be setup correctly\nsuch that the sessions initiated at the backend are accessible in the frontend.\n\n## Routing\n\nWhen using the API in a browser context, regular Django sessions are used, along\nwith the usual session cookies. There are several options for setting up the\nrouting of your application.\n\n\n###  Single Domain Routing\n\nWith single domain, path-based routing, both your frontend and backend are\nserved from the same domain, for example `https://app.org`. You will have to\nmake sure that some paths are served by the frontend, and others by the backend.\n\n\n### Sub-domain Routing\n\nWith sub-domain based routing, the frontend and backend are served from\ndifferent domains.  However, as session cookies are used, these different\ndomains must share common main domain.\n\nFor example, you may use `app.project.org` for the frontend, which\ninterfaces with the backend over at `backend.project.org`.  In this\nsetup, Django will need to be configured with:\n\n```\nSESSION_COOKIE_DOMAIN = \"project.org\"\nCSRF_COOKIE_DOMAIN = \"project.org\"\n```\n\nIf your organization hosts unrelated applications, for example, a CMS for\nmarketing purposes, on the top level domain (`project.org`), it is not advisable\nto set the session cookie domain to `project.org`, as those other applications\ncould get access to the session cookie. In that case, it is advised to use\n`backend.app.project.org` for the backend, and set the session cookie domain to\n`app.project.org`.\n\n\n# App Usage\n\nFor app based usage, cookies play no role, yet, sessions are still used. When a\nuser walks through the authentication flow, a session is created.  Having an\nauthenticated session is proof that the user is allowed to further interact with\nthe backend. Unauthenticated sessions are also needed to remember state while\nthe user proceeds to go over the required steps necessary to authenticate.\n\n\n## Session Tokens\n\nGiven that there is no cookie to point to the session, the header\n`X-Session-Token` is used instead. The way of working is as follows:\n\n- If you do not have a session token yet, do not send the `X-Session-Token` header.\n\n- When making requests, session tokens can appear in the metadata\n  (`meta.session_token`) of authentication related responses. If a session\n  token appears, store it (overwriting any previous session token), and ensure\n  to add the token to the `X-Session-Token` header of all subsequent requests.\n\n- When receiving an authentication related response with status code 410\n  (`Gone`), that is meant to indicate that the session is no longer valid.\n  Remove the session token and start clean.\n\n\n## Access Tokens\n\nWhile session tokens are required to handle the authentication process,\ndepending on your requirements, a different type of token may be needed once\nauthenticated.\n\nFor example, your app likely needs access to other APIs as well. These APIs may\n even be implemented using different technologies, in which case having a\n stateless token, possibly a JWT encoding the user ID, might be a good fit.\n\nIn this API and its implementation no assumptions, and no (limiting) design\ndecisions are made in this regard. The token strategy of django-allauth is\npluggable, such that you can expose your own access token when the user\nauthenticates. As for as the API specification is concerned, the access token\nwill appear in the response of metadata (`meta.access_token`) of a successful\nauthentication request. How you can customize the token strategy can be found\nover at the documentation of the `allauth.headless` Django application.\n\n\n# Responses\n\nUnless documented otherwise, responses are objects with the following\nproperties:\n- The `status`, matching the HTTP status code.\n- Data, if any, is returned as part of the `data` key.\n- Metadata, if any, is returned as part of the `meta` key.\n- Errors, if any, are listed in the `errors` key.\n\n\n# Authentication Flows\n\nIn order to become authenticated, the user must complete a flow, potentially\nconsisting of several steps. For example:\n- A login, after which the user is authenticated.\n- A Login, followed by two-factor authentication, after which the user is\n  authenticated.\n- A signup, followed by mandatory email verification, after which the user is\n  authenticated.\n\nThe API signals to the client that (re)authentication is required by means of a\n`401` or `410` status code:\n- Not authenticated: status `401`.\n- Re-authentication required: status `401`, with `meta.is_authenticated = true`.\n- Invalid session: status `410`. This only occurs for clients of type `app`.\n\nAll authentication related responses have status `401` or `410`, and,\n`meta.is_authenticated` indicating whether authentication, or re-authentication\nis required.\n\nThe flows the client can perform to initiate or complete the authentication are\ncommunicates as part of authentication related responses. The authentication can\nbe initiated by means of these flows:\n- Login using a local account (`login`).\n- Signup for a local account (`signup`).\n- Login or signup using the third-party provider redirect flow (`provider_redirect`).\n- Login or signup by handing over a third-party provider retrieved elsewhere (`provider_token`).\n- Login using a special code (`login_by_code`).\n- Login using a passkey (`mfa_login_webauthn`).\n- Signup using a passkey (`mfa_signup_webauthn`).\n\nDepending on the state of the account, and the configuration of django-allauth, the flows above\ncan either lead to becoming directly authenticated, or, to followup flows:\n- Provider signup (`provider_signup`).\n- Email verification (`verify_email`).\n- Phone verification (`phone_email`).\n- Two-factor authentication required (TOTP, recovery codes, or WebAuthn) (`mfa_authenticate`).\n- Trust this browser (`mfa_trust`).\n\nWhile authenticated, re-authentication may be required to safeguard the account when sensitive actions\nare performed. The re-authentication flows are the following:\n- Re-authenticate using password (`reauthenticate`).\n- Re-authenticate using a code sent to a verified email address or phone number (`reauthenticate_by_code`).\n- Re-authenticate using a 2FA authenticator (TOTP, recovery codes, or WebAuthn) (`mfa_reauthenticate`).\n\n\n# Security Considerations\n\n## Input Sanitization\n\nThe Django framework, by design, does *not* perform input sanitization. For\nexample, there is nothing preventing end users from signing up using `<script>`\nor `Robert'); DROP TABLE students` as a first name. Django relies on its\ntemplate language for proper escaping of such values and mitigate any XSS\nattacks.\n\nAs a result, any `allauth.headless` client **must** have proper XSS protection\nin place as well. Be prepared that, for example, the WebAuthn endpoints could\nreturn authenticator names as follows:\n\n    {\n      \"name\": \"<script>alert(1)</script>\",\n      \"credential\": {\n        \"type\": \"public-key\",\n        ...\n      }\n    }\n",
     "contact": {
       "email": "info@allauth.org"
     },
@@ -241,10 +241,11 @@
         ],
         "summary": "Verify an email",
         "description": "Complete the email verification process. Depending on the configuration,\nemail addresses are either verified by opening a link that is sent to\ntheir email address, or, by inputting a code that is sent. On the API,\nboth cases are handled identically. Meaning, the required key is either\nthe one from the link, or, the code itself.\n\nNote that a status code of 401 does not imply failure. It indicates that\nthe email verification was successful, yet, the user is still not signed\nin. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to\n`False`, a 401 is returned when verifying as part of login/signup.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/VerifyEmail"
@@ -286,10 +287,11 @@
         ],
         "summary": "Resend email verification code",
         "description": "Requests a new email verification code.\nRequires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -318,10 +320,11 @@
         ],
         "summary": "Verify a phone number",
         "description": "Complete the phone number verification process. Note that a status code\nof 401 does not imply failure. It merely indicates that the phone number\nverification was successful, yet, the user is still not signed in.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/VerifyPhone"
@@ -363,10 +366,11 @@
         ],
         "summary": "Resend phone number verification code",
         "description": "Requests a new phone number verification code.\nRequires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -395,10 +399,11 @@
         ],
         "summary": "Reauthenticate",
         "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `reauthenticate`, which allows for the user to input the\npassword. This is the endpoint related towards that flow.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/Reauthenticate"
@@ -416,6 +421,139 @@
                 }
               }
             }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/_allauth/browser/v1/auth/reauthenticate/code/request": {
+      "post": {
+        "tags": [
+          "Authentication: Account"
+        ],
+        "summary": "Request a reauthentication code",
+        "description": "Send a reauthentication code to one of the verified email addresses or\nthe verified phone number listed on the `reauthenticate_by_code` flow.\n",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/RequestReauthenticationCode"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/StatusOK"
+          },
+          "400": {
+            "description": "An input error occurred.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/_allauth/browser/v1/auth/reauthenticate/code/confirm": {
+      "post": {
+        "tags": [
+          "Authentication: Account"
+        ],
+        "summary": "Confirm a reauthentication code",
+        "description": "Complete the pending `reauthenticate_by_code` flow using the code sent\nto the selected email address or phone number.\n",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ConfirmLoginCode"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AuthenticatedByCode"
+          },
+          "400": {
+            "description": "An input error occurred.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Conflict. The reauthentication by code flow is not pending.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/_allauth/browser/v1/auth/reauthenticate/code/resend": {
+      "post": {
+        "tags": [
+          "Authentication: Account"
+        ],
+        "summary": "Resend a reauthentication code",
+        "description": "Send a new code for the pending `reauthenticate_by_code` flow.\nRequires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.\n",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/StatusOK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Conflict. The reauthentication by code flow is not pending or can\nno longer be resent.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -559,10 +697,11 @@
         ],
         "summary": "Provider token",
         "description": "Authenticates with a third-party provider using provider tokens received\nby other means. For example, in case of a mobile app, the authentication\nflow runs completely on the device itself, without any interaction with\nthe API. Then, when the (device) authentication completes and the mobile\napp receives an access and/or ID token, it can hand over these tokens\nvia this endpoint to authenticate on the server.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/ProviderToken"
@@ -690,10 +829,11 @@
         ],
         "summary": "Two-factor authentication",
         "description": "If, during authentication,  a response with status 401 is encountered where one of the pending\nflows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to\nbe completed.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/MFAAuthenticate"
@@ -725,10 +865,11 @@
         ],
         "summary": "Reauthenticate using 2FA",
         "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `mfa_reauthenticate`, which allows for the user to input an\nauthenticator code (e.g. TOTP or recovery code). This is the endpoint\nrelated towards that flow.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/MFAAuthenticate"
@@ -746,6 +887,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           }
         }
       }
@@ -756,12 +900,13 @@
           "Authentication: WebAuthn: Login"
         ],
         "summary": "Get WebAuthn credential request options for 2FA",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
-        "description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend.\n",
+        "description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend. The\nuser verification requirement is controlled by\n`MFA_WEBAUTHN_USER_VERIFICATION`.\n",
         "responses": {
           "200": {
             "$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
@@ -773,10 +918,11 @@
           "Authentication: WebAuthn: Login"
         ],
         "summary": "Perform 2FA using WebAuthn",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "description": "Perform Two-Factor Authentication using a WebAuthn credential.\n",
         "requestBody": {
@@ -805,15 +951,19 @@
           "Authentication: WebAuthn: Login"
         ],
         "summary": "Get WebAuthn credential request options for reauthentication",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
-        "description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend.\n",
+        "description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend. The\nuser verification requirement is controlled by\n`MFA_WEBAUTHN_USER_VERIFICATION`.\n",
         "responses": {
           "200": {
             "$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           }
         }
       },
@@ -822,10 +972,11 @@
           "Authentication: WebAuthn: Login"
         ],
         "summary": "Reauthenticate using WebAuthn",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "description": "Reauthenticate the user using a WebAuthn credential.\n",
         "requestBody": {
@@ -844,6 +995,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           }
         }
       }
@@ -854,12 +1008,13 @@
           "Authentication: WebAuthn: Login"
         ],
         "summary": "Get WebAuthn credential request options for login",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
-        "description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend.\n",
+        "description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend.\nPasskey login always requires user verification.\n",
         "responses": {
           "200": {
             "$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
@@ -871,10 +1026,11 @@
           "Authentication: WebAuthn: Login"
         ],
         "summary": "Login using WebAuthn",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "description": "Login using a WebAuthn credential (Passkey). Both 200 and 401 can be\nexpected after a successful request.  The 401 can, for example, occur\nwhen the credential passed was valid, but the email attached to the\naccount still requires verification.\n",
         "requestBody": {
@@ -960,10 +1116,11 @@
           "Account: Providers"
         ],
         "summary": "List the connected third-party provider accounts",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -977,10 +1134,11 @@
         ],
         "summary": "Disconnect a third-party provider account\n",
         "description": "Disconnect a third-party provider account, returning the remaining\naccounts that are still connected. The disconnect is not allowed if it\nwould leave the account unusable. For example, if no password was\nset up yet.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/ProviderAccount"
@@ -1009,10 +1167,11 @@
         ],
         "summary": "List email addresses",
         "description": "Retrieves the list of email addresses of the account.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1029,10 +1188,11 @@
         ],
         "summary": "Add/Change email address\n",
         "description": "The following functionality is available:\n\n  - Adding a new email address for an already signed in user (`ACCOUNT_CHANGE_EMAIL = False`).\n  - Change to a new email address for an already signed in user   (`ACCOUNT_CHANGE_EMAIL = True`).\n  - Change to a new email address during the email verification process at signup (`ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_CHANGE = True`).\n\nIn all cases, an email verification mail will be sent containing a link or code that needs to be verified.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/Email"
@@ -1072,10 +1232,11 @@
         ],
         "summary": "Request email verification",
         "description": "Requests for (another) email verification email to be sent. Note that\nsending emails is rate limited, so when you send too many requests the\nemail will not be sent.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/Email"
@@ -1112,10 +1273,11 @@
         ],
         "summary": "Change primary email address",
         "description": "Used to change primary email address to a different one. Note that only verified email addresses\ncan be marked as primary.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/MarkPrimaryEmail"
@@ -1142,10 +1304,11 @@
         ],
         "summary": "Remove an email address",
         "description": "Used to remove an email address.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/Email"
@@ -1174,10 +1337,11 @@
         ],
         "summary": "Get the phone number",
         "description": "Retrieves the phone number of the account, if any. Note that while the\nendpoint returns a list of phone numbers, at most one entry is returned.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1194,10 +1358,11 @@
         ],
         "summary": "Change the phone number\n",
         "description": "The following functionality is available:\n\n- Initiate the phone number change process for signed in users.\n- Change to a new phone number during the phone number verification\n  process at signup for unauthenticated users. Note that this requires:\n  `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.\n\nIn both cases, after posting a new phone number, proceed with the phone\nverification endpoint to confirm the change of the phone number by\nposting the verification code.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/Phone"
@@ -1245,10 +1410,11 @@
           "Account: 2FA"
         ],
         "summary": "List authenticators",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1270,10 +1436,11 @@
         ],
         "summary": "TOTP authenticator status",
         "description": "Retrieve the information about the current TOTP authenticator, if any.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1293,10 +1460,11 @@
         ],
         "summary": "Activate TOTP",
         "description": "The code should be provided from the consuming TOTP authenticator\napplication which was generated using the TOTP authenticator secret\nretrieved from the TOTP authenticator status endpoint.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/SetupTOTP"
@@ -1329,10 +1497,11 @@
         ],
         "summary": "Deactivate TOTP",
         "description": "Deactivates TOTP authentication. If the user authentication is not\nsufficiently recent, a reauthentication flow (`401`) will is presented.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1351,10 +1520,11 @@
         ],
         "summary": "List recovery codes",
         "description": "List recovery codes.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1373,10 +1543,11 @@
           "Account: 2FA"
         ],
         "summary": "Regenerate recovery codes",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "400": {
@@ -1403,11 +1574,14 @@
         "summary": "Get WebAuthn credential creation options\n",
         "parameters": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          },
-          {
             "$ref": "#/components/parameters/PasswordLess"
           }
+        ],
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
         ],
         "description": "Returns the WebAuthn credential creation options, that can be\nprocessed using `parseCreationOptionsFromJSON()` on the frontend.\n",
         "responses": {
@@ -1428,10 +1602,11 @@
         ],
         "summary": "Rename a WebAuthn credential\n",
         "description": "You can alter the name of a WebAuthn credential by PUT'ting the ID and\nname of the authenticator representing that credential. You can obtain\nthe credentials via the \"List authenticators\" endpoint.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/UpdateWebAuthn"
@@ -1450,10 +1625,11 @@
           "Account: WebAuthn"
         ],
         "summary": "Delete a WebAuthn credential\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/DeleteWebAuthn"
@@ -1472,10 +1648,11 @@
           "Account: WebAuthn"
         ],
         "summary": "Add a WebAuthn credential\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/AddWebAuthnAuthenticator"
@@ -1500,10 +1677,11 @@
         ],
         "summary": "Get authentication status\n",
         "description": "Retrieve information about the authentication status for the current\nsession.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -1523,10 +1701,11 @@
         ],
         "summary": "Logout",
         "description": "Logs out the user from the current session.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "responses": {
           "401": {
@@ -1542,10 +1721,11 @@
         ],
         "summary": "Change password",
         "description": "In order to change the password of an account, the current and new\npassword must be provider.  However, accounts that were created by\nsigning up using a third-party provider do not have a password set. In\nthat case, the current password is not required.\n",
-        "parameters": [
+        "security": [
           {
-            "$ref": "#/components/parameters/SessionToken"
-          }
+            "SessionToken": []
+          },
+          {}
         ],
         "requestBody": {
           "$ref": "#/components/requestBodies/ChangePassword"
@@ -1781,6 +1961,17 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/RequestLoginCode"
+            }
+          }
+        }
+      },
+      "RequestReauthenticationCode": {
+        "description": "Request a reauthentication code.",
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RequestReauthenticationCode"
             }
           }
         }
@@ -2288,6 +2479,7 @@
               "provider_signup",
               "provider_token",
               "reauthenticate",
+              "reauthenticate_by_code",
               "signup",
               "verify_email",
               "verify_phone"
@@ -2307,6 +2499,13 @@
             "description": "Matches `settings.MFA_SUPPORTED_TYPES`.",
             "items": {
               "$ref": "#/components/schemas/AuthenticatorType"
+            }
+          },
+          "recipients": {
+            "type": "array",
+            "description": "Verified destinations that can receive a reauthentication code.\n",
+            "items": {
+              "$ref": "#/components/schemas/ReauthenticationCodeRecipient"
             }
           }
         },
@@ -2411,7 +2610,7 @@
           },
           {
             "type": "object",
-            "title": "Authenticated by confirming a code sent by email.\n",
+            "title": "(Re)authenticated by confirming a code sent by email.\n",
             "properties": {
               "method": {
                 "type": "string",
@@ -2424,6 +2623,12 @@
               },
               "email": {
                 "$ref": "#/components/schemas/Email"
+              },
+              "reauthenticated": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
               }
             },
             "required": [
@@ -2434,7 +2639,7 @@
           },
           {
             "type": "object",
-            "title": "Authenticated by confirming a code sent by phone.\n",
+            "title": "(Re)authenticated by confirming a code sent by phone.\n",
             "properties": {
               "method": {
                 "type": "string",
@@ -2447,6 +2652,12 @@
               },
               "phone": {
                 "$ref": "#/components/schemas/Phone"
+              },
+              "reauthenticated": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
               }
             },
             "required": [
@@ -2684,6 +2895,67 @@
             "required": [
               "email"
             ]
+          }
+        ]
+      },
+      "RequestReauthenticationCode": {
+        "type": "object",
+        "oneOf": [
+          {
+            "title": "Request reauthentication code by phone",
+            "type": "object",
+            "properties": {
+              "phone": {
+                "$ref": "#/components/schemas/Phone"
+              }
+            },
+            "required": [
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "title": "Request reauthentication code by email",
+            "type": "object",
+            "properties": {
+              "email": {
+                "$ref": "#/components/schemas/Email"
+              }
+            },
+            "required": [
+              "email"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ReauthenticationCodeRecipient": {
+        "oneOf": [
+          {
+            "title": "Email recipient",
+            "type": "object",
+            "properties": {
+              "email": {
+                "$ref": "#/components/schemas/Email"
+              }
+            },
+            "required": [
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "title": "Phone recipient",
+            "type": "object",
+            "properties": {
+              "phone": {
+                "$ref": "#/components/schemas/Phone"
+              }
+            },
+            "required": [
+              "phone"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -3333,6 +3605,14 @@
         "type": "object"
       }
     },
+    "securitySchemes": {
+      "SessionToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Session-Token",
+        "description": "Session token. Only needed when `client` is equal to `app`."
+      }
+    },
     "parameters": {
       "EmailVerificationKey": {
         "in": "header",
@@ -3352,15 +3632,6 @@
         "required": true,
         "description": "The password reset key"
       },
-      "SessionToken": {
-        "in": "header",
-        "name": "X-Session-Token",
-        "required": false,
-        "description": "Session token. Only needed when `client` is equal to `app`.\n",
-        "schema": {
-          "type": "string"
-        }
-      },
       "PasswordLess": {
         "in": "query",
         "name": "passwordless",
@@ -3369,7 +3640,7 @@
           "type": "boolean"
         },
         "allowEmptyValue": true,
-        "description": "When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),\nbut may enforce additional multi-factor authentication (MFA) requirements. Omit the parameter to disable.\n"
+        "description": "When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),\nwhich requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.\n"
       }
     },
     "responses": {

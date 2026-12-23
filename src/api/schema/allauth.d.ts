@@ -230,10 +230,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -284,10 +281,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -330,10 +324,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -384,10 +375,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -433,10 +421,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -452,6 +437,150 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_allauth/browser/v1/auth/reauthenticate/code/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a reauthentication code
+         * @description Send a reauthentication code to one of the verified email addresses or
+         *     the verified phone number listed on the `reauthenticate_by_code` flow.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["RequestReauthenticationCode"];
+            responses: {
+                200: components["responses"]["StatusOK"];
+                /** @description An input error occurred. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Authentication"];
+                403: components["responses"]["Forbidden"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_allauth/browser/v1/auth/reauthenticate/code/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a reauthentication code
+         * @description Complete the pending `reauthenticate_by_code` flow using the code sent
+         *     to the selected email address or phone number.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["ConfirmLoginCode"];
+            responses: {
+                200: components["responses"]["AuthenticatedByCode"];
+                /** @description An input error occurred. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Authentication"];
+                403: components["responses"]["Forbidden"];
+                /** @description Conflict. The reauthentication by code flow is not pending. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConflictResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_allauth/browser/v1/auth/reauthenticate/code/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend a reauthentication code
+         * @description Send a new code for the pending `reauthenticate_by_code` flow.
+         *     Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["StatusOK"];
+                401: components["responses"]["Authentication"];
+                403: components["responses"]["Forbidden"];
+                /**
+                 * @description Conflict. The reauthentication by code flow is not pending or can
+                 *     no longer be resent.
+                 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConflictResponse"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
             };
         };
         delete?: never;
@@ -670,10 +799,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -832,10 +958,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -882,10 +1005,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -901,6 +1021,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
+                403: components["responses"]["Forbidden"];
             };
         };
         delete?: never;
@@ -919,15 +1040,14 @@ export interface paths {
         /**
          * Get WebAuthn credential request options for 2FA
          * @description Returns the WebAuthn credential request options, that can be
-         *     processed using `parseRequestOptionsFromJSON()` on the frontend.
+         *     processed using `parseRequestOptionsFromJSON()` on the frontend. The
+         *     user verification requirement is controlled by
+         *     `MFA_WEBAUTHN_USER_VERIFICATION`.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -944,10 +1064,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -981,21 +1098,21 @@ export interface paths {
         /**
          * Get WebAuthn credential request options for reauthentication
          * @description Returns the WebAuthn credential request options, that can be
-         *     processed using `parseRequestOptionsFromJSON()` on the frontend.
+         *     processed using `parseRequestOptionsFromJSON()` on the frontend. The
+         *     user verification requirement is controlled by
+         *     `MFA_WEBAUTHN_USER_VERIFICATION`.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
                 200: components["responses"]["WebAuthnRequestOptionsResponse"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -1006,10 +1123,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1025,6 +1139,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
+                403: components["responses"]["Forbidden"];
             };
         };
         delete?: never;
@@ -1044,14 +1159,12 @@ export interface paths {
          * Get WebAuthn credential request options for login
          * @description Returns the WebAuthn credential request options, that can be
          *     processed using `parseRequestOptionsFromJSON()` on the frontend.
+         *     Passkey login always requires user verification.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1071,10 +1184,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1176,10 +1286,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1200,10 +1307,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1240,10 +1344,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1262,10 +1363,7 @@ export interface paths {
         put: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1305,10 +1403,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1343,10 +1438,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1374,10 +1466,7 @@ export interface paths {
         patch: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1412,10 +1501,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1442,10 +1528,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1498,10 +1581,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1534,10 +1614,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1558,10 +1635,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1589,10 +1663,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1621,10 +1692,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1640,10 +1708,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1684,14 +1749,11 @@ export interface paths {
                 query?: {
                     /**
                      * @description When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),
-                     *     but may enforce additional multi-factor authentication (MFA) requirements. Omit the parameter to disable.
+                     *     which requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.
                      */
                     passwordless?: components["parameters"]["PasswordLess"];
                 };
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1711,10 +1773,7 @@ export interface paths {
         put: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1728,10 +1787,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1746,10 +1802,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1779,10 +1832,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1802,10 +1852,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1838,10 +1885,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Session token. Only needed when `client` is equal to `app`. */
-                    "X-Session-Token"?: components["parameters"]["SessionToken"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -1940,12 +1984,14 @@ export interface components {
         };
         Flow: {
             /** @enum {string} */
-            id: "login" | "login_by_code" | "mfa_authenticate" | "mfa_reauthenticate" | "provider_redirect" | "provider_signup" | "provider_token" | "reauthenticate" | "signup" | "verify_email" | "verify_phone";
+            id: "login" | "login_by_code" | "mfa_authenticate" | "mfa_reauthenticate" | "provider_redirect" | "provider_signup" | "provider_token" | "reauthenticate" | "reauthenticate_by_code" | "signup" | "verify_email" | "verify_phone";
             provider?: components["schemas"]["Provider"];
             /** @enum {boolean} */
             is_pending?: true;
             /** @description Matches `settings.MFA_SUPPORTED_TYPES`. */
             types?: components["schemas"]["AuthenticatorType"][];
+            /** @description Verified destinations that can receive a reauthentication code. */
+            recipients?: components["schemas"]["ReauthenticationCodeRecipient"][];
         };
         Authenticated: {
             user: components["schemas"]["User"];
@@ -1974,11 +2020,15 @@ export interface components {
             method: "code";
             at: components["schemas"]["Timestamp"];
             email: components["schemas"]["Email"];
+            /** @enum {boolean} */
+            reauthenticated?: true;
         } | {
             /** @enum {string} */
             method: "code";
             at: components["schemas"]["Timestamp"];
             phone: components["schemas"]["Phone"];
+            /** @enum {boolean} */
+            reauthenticated?: true;
         } | {
             /** @enum {string} */
             method: "password";
@@ -2068,6 +2118,16 @@ export interface components {
             phone: components["schemas"]["Phone"];
         } | {
             email: components["schemas"]["Email"];
+        };
+        RequestReauthenticationCode: {
+            phone: components["schemas"]["Phone"];
+        } | {
+            email: components["schemas"]["Email"];
+        };
+        ReauthenticationCodeRecipient: {
+            email: components["schemas"]["Email"];
+        } | {
+            phone: components["schemas"]["Phone"];
         };
         Reauthenticate: {
             password: components["schemas"]["Password"];
@@ -2633,11 +2693,9 @@ export interface components {
         EmailVerificationKey: string;
         /** @description The password reset key */
         PasswordResetKey: string;
-        /** @description Session token. Only needed when `client` is equal to `app`. */
-        SessionToken: string;
         /**
          * @description When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),
-         *     but may enforce additional multi-factor authentication (MFA) requirements. Omit the parameter to disable.
+         *     which requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.
          */
         PasswordLess: boolean;
     };
@@ -2746,6 +2804,12 @@ export interface components {
         RequestLoginCode: {
             content: {
                 "application/json": components["schemas"]["RequestLoginCode"];
+            };
+        };
+        /** @description Request a reauthentication code. */
+        RequestReauthenticationCode: {
+            content: {
+                "application/json": components["schemas"]["RequestReauthenticationCode"];
             };
         };
         SetupTOTP: {

@@ -1192,24 +1192,43 @@
             "description": "OK"
           }
         },
-        "description": "Upload one or more gzipped files to save",
+        "description": "Upload chunks to save. The multipart field names the encoding: `file`\nis uncompressed, `file_gzip` is gzipped. Clients fall back to `file`\nwhen they support none of the advertised compressions.",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
                 "properties": {
+                  "file": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "File"
+                  },
                   "file_gzip": {
-                    "items": {
-                      "format": "binary",
-                      "type": "string"
-                    },
-                    "title": "File Gzip",
-                    "type": "array"
+                    "anyOf": [
+                      {
+                        "items": {
+                          "format": "binary",
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "File Gzip"
                   }
                 },
-                "required": [
-                  "file_gzip"
-                ],
                 "title": "FileParams",
                 "type": "object"
               }
@@ -6351,7 +6370,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectOrganizationSchema"
+                  "$ref": "#/components/schemas/ProjectOrganizationTeamSchema"
                 }
               }
             }
@@ -6405,7 +6424,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectIn"
+                "$ref": "#/components/schemas/ProjectUpdate"
               }
             }
           },
@@ -6573,7 +6592,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectSchema"
+                  "$ref": "#/components/schemas/ProjectTeamSchema"
                 }
               }
             }
@@ -7103,10 +7122,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -9027,10 +9043,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       },
@@ -9080,10 +9093,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -9183,10 +9193,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       },
@@ -9236,10 +9243,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       },
@@ -9282,10 +9286,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -9330,10 +9331,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -9428,10 +9426,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -9456,10 +9451,7 @@
         "description": "Extension of django-allauth headless API to pre-generate recovery codes before saving",
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       },
@@ -9485,10 +9477,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -9628,10 +9617,7 @@
         },
         "security": [
           {
-            "TokenAuth": []
-          },
-          {
-            "SessionAuth": []
+            "SessionOnlyAuth": []
           }
         ]
       }
@@ -11401,17 +11387,6 @@
       },
       "SocialAppSchema": {
         "properties": {
-          "scopes": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Scopes",
-            "type": "array"
-          },
-          "brand": {
-            "title": "Brand",
-            "type": "string"
-          },
           "name": {
             "maxLength": 40,
             "title": "Name",
@@ -11424,17 +11399,27 @@
             "type": "string"
           },
           "provider": {
-            "maxLength": 30,
             "title": "Provider",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "brand": {
+            "title": "Brand",
             "type": "string"
           }
         },
         "required": [
-          "scopes",
-          "brand",
           "name",
           "client_id",
-          "provider"
+          "provider",
+          "scopes",
+          "brand"
         ],
         "title": "SocialAppSchema",
         "type": "object"
@@ -11518,6 +11503,11 @@
       },
       "APITokenSchema": {
         "properties": {
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -11536,48 +11526,20 @@
           "token": {
             "title": "Token",
             "type": "string"
-          },
-          "created": {
-            "format": "date-time",
-            "title": "Created",
-            "type": "string"
           }
         },
         "required": [
+          "created",
           "id",
           "label",
           "scopes",
-          "token",
-          "created"
+          "token"
         ],
         "title": "APITokenSchema",
         "type": "object"
       },
       "SocialAccountSchema": {
         "properties": {
-          "email": {
-            "anyOf": [
-              {
-                "format": "email",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email"
-          },
-          "username": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Username"
-          },
           "id": {
             "anyOf": [
               {
@@ -11608,15 +11570,38 @@
             "format": "date-time",
             "title": "Date Joined",
             "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
-          "email",
-          "username",
           "provider",
           "uid",
           "lastLogin",
-          "dateJoined"
+          "dateJoined",
+          "email",
+          "username"
         ],
         "title": "SocialAccountSchema",
         "type": "object"
@@ -11684,39 +11669,6 @@
       },
       "UserSchema": {
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "options": {
-            "$ref": "#/components/schemas/UserOptions"
-          },
-          "username": {
-            "format": "email",
-            "title": "Username",
-            "type": "string"
-          },
-          "dateJoined": {
-            "format": "date-time",
-            "title": "Datejoined",
-            "type": "string"
-          },
-          "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
-          },
-          "hasPasswordAuth": {
-            "title": "Haspasswordauth",
-            "type": "boolean"
-          },
-          "identities": {
-            "items": {
-              "$ref": "#/components/schemas/SocialAccountSchema"
-            },
-            "title": "Identities",
-            "type": "array"
-          },
           "lastLogin": {
             "anyOf": [
               {
@@ -11735,6 +11687,10 @@
             "title": "Superuser Status",
             "type": "boolean"
           },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
           "isActive": {
             "default": true,
             "description": "Designates whether this user should be treated as active. Unselect this instead of deleting accounts.",
@@ -11752,14 +11708,43 @@
               }
             ],
             "title": "Name"
+          },
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/UserOptions"
+          },
+          "username": {
+            "format": "email",
+            "title": "Username",
+            "type": "string"
+          },
+          "dateJoined": {
+            "format": "date-time",
+            "title": "Datejoined",
+            "type": "string"
+          },
+          "hasPasswordAuth": {
+            "title": "Haspasswordauth",
+            "type": "boolean"
+          },
+          "identities": {
+            "items": {
+              "$ref": "#/components/schemas/SocialAccountSchema"
+            },
+            "title": "Identities",
+            "type": "array"
           }
         },
         "required": [
           "id",
+          "email",
           "options",
           "username",
           "dateJoined",
-          "email",
           "hasPasswordAuth",
           "identities"
         ],
@@ -11798,10 +11783,6 @@
       },
       "APITokenIn": {
         "properties": {
-          "scopes": {
-            "title": "Scopes",
-            "type": "integer"
-          },
           "label": {
             "anyOf": [
               {
@@ -11813,6 +11794,10 @@
               }
             ],
             "title": "Label"
+          },
+          "scopes": {
+            "title": "Scopes",
+            "type": "integer"
           }
         },
         "required": [
@@ -15016,21 +15001,6 @@
       },
       "ProjectAlertSchema": {
         "properties": {
-          "alertRecipients": {
-            "items": {
-              "$ref": "#/components/schemas/AlertRecipientSchema"
-            },
-            "title": "Alertrecipients",
-            "type": "array"
-          },
-          "environments": {
-            "description": "Only alert on events and uptime monitors from these environments. Empty matches every environment.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Environments",
-            "type": "array"
-          },
           "id": {
             "anyOf": [
               {
@@ -15081,11 +15051,26 @@
             "description": "Send alert on any uptime monitor check failure",
             "title": "Uptime",
             "type": "boolean"
+          },
+          "environments": {
+            "description": "Only alert on events and uptime monitors from these environments. Empty matches every environment.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Environments",
+            "type": "array"
+          },
+          "alertRecipients": {
+            "items": {
+              "$ref": "#/components/schemas/AlertRecipientSchema"
+            },
+            "title": "Alertrecipients",
+            "type": "array"
           }
         },
         "required": [
-          "alertRecipients",
-          "environments"
+          "environments",
+          "alertRecipients"
         ],
         "title": "ProjectAlertSchema",
         "type": "object"
@@ -15150,6 +15135,34 @@
             ],
             "title": "Name"
           },
+          "timespanMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timespan Minutes"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "uptime": {
+            "default": false,
+            "description": "Send alert on any uptime monitor check failure",
+            "title": "Uptime",
+            "type": "boolean"
+          },
           "environments": {
             "description": "Only alert on events and uptime monitors from these environments. Empty matches every environment.",
             "items": {
@@ -15196,34 +15209,6 @@
               }
             ],
             "title": "Alertrecipients"
-          },
-          "timespanMinutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Timespan Minutes"
-          },
-          "quantity": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Quantity"
-          },
-          "uptime": {
-            "default": false,
-            "description": "Send alert on any uptime monitor check failure",
-            "title": "Uptime",
-            "type": "boolean"
           }
         },
         "title": "ProjectAlertIn",
@@ -15513,10 +15498,6 @@
       },
       "EnvironmentProjectSchema": {
         "properties": {
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
           "id": {
             "anyOf": [
               {
@@ -15532,6 +15513,10 @@
             "default": false,
             "title": "Is Hidden",
             "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
           }
         },
         "required": [
@@ -15586,6 +15571,17 @@
       },
       "CommentSchema": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "ID"
+          },
           "data": {
             "additionalProperties": {
               "type": "string"
@@ -15619,17 +15615,6 @@
                 "type": "null"
               }
             ]
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "ID"
           }
         },
         "required": [
@@ -15642,19 +15627,19 @@
       },
       "CommentUserSchema": {
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
           "email": {
             "maxLength": 254,
             "title": "Email",
             "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
           }
         },
         "required": [
-          "id",
-          "email"
+          "email",
+          "id"
         ],
         "title": "CommentUserSchema",
         "type": "object"
@@ -15877,30 +15862,10 @@
       },
       "IssueEventSchema": {
         "properties": {
-          "platform": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Platform"
-          },
-          "errors": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/EventProcessingError"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Errors"
+          "title": {
+            "maxLength": 255,
+            "title": "Title",
+            "type": "string"
           },
           "id": {
             "title": "Id",
@@ -16143,13 +16108,34 @@
             ],
             "title": "Sdk"
           },
-          "title": {
-            "maxLength": 255,
-            "title": "Title",
-            "type": "string"
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EventProcessingError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
           }
         },
         "required": [
+          "title",
           "id",
           "eventID",
           "projectID",
@@ -16157,8 +16143,7 @@
           "dateCreated",
           "dateReceived",
           "type",
-          "message",
-          "title"
+          "message"
         ],
         "title": "IssueEventSchema",
         "type": "object"
@@ -16731,6 +16716,31 @@
       },
       "UserReportSchema": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "ID"
+          },
+          "name": {
+            "maxLength": 128,
+            "title": "Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "comments": {
+            "title": "Comments",
+            "type": "string"
+          },
           "eventID": {
             "title": "Eventid",
             "type": "string"
@@ -16757,40 +16767,15 @@
               }
             ],
             "title": "User"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "ID"
-          },
-          "name": {
-            "maxLength": 128,
-            "title": "Name",
-            "type": "string"
-          },
-          "email": {
-            "maxLength": 254,
-            "title": "Email",
-            "type": "string"
-          },
-          "comments": {
-            "title": "Comments",
-            "type": "string"
           }
         },
         "required": [
-          "eventID",
-          "event",
-          "dateCreated",
           "name",
           "email",
-          "comments"
+          "comments",
+          "eventID",
+          "event",
+          "dateCreated"
         ],
         "title": "UserReportSchema",
         "type": "object"
@@ -16798,30 +16783,19 @@
       "IssueEventJsonSchema": {
         "description": "Represents a more raw view of the event, built with open source (legacy) Sentry compatibility",
         "properties": {
-          "platform": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Platform"
+          "title": {
+            "maxLength": 255,
+            "title": "Title",
+            "type": "string"
           },
-          "errors": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/EventProcessingError"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Errors"
+          "transaction": {
+            "maxLength": 200,
+            "title": "Transaction",
+            "type": "string"
+          },
+          "tags": {
+            "title": "Tags",
+            "type": "object"
           },
           "event_id": {
             "title": "Event Id",
@@ -16968,31 +16942,42 @@
             "title": "Hashes",
             "type": "array"
           },
-          "title": {
-            "maxLength": 255,
-            "title": "Title",
-            "type": "string"
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
           },
-          "transaction": {
-            "maxLength": 200,
-            "title": "Transaction",
-            "type": "string"
-          },
-          "tags": {
-            "title": "Tags",
-            "type": "object"
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EventProcessingError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
           }
         },
         "required": [
+          "title",
+          "transaction",
+          "tags",
           "event_id",
           "timestamp",
           "datetime",
           "project",
           "level",
-          "type",
-          "title",
-          "transaction",
-          "tags"
+          "type"
         ],
         "title": "IssueEventJsonSchema",
         "type": "object"
@@ -17297,6 +17282,11 @@
       },
       "IssueReleaseSchema": {
         "properties": {
+          "version": {
+            "maxLength": 255,
+            "title": "Version",
+            "type": "string"
+          },
           "shortVersion": {
             "title": "Shortversion",
             "type": "string"
@@ -17317,18 +17307,13 @@
               }
             ],
             "title": "Datereleased"
-          },
-          "version": {
-            "maxLength": 255,
-            "title": "Version",
-            "type": "string"
           }
         },
         "required": [
+          "version",
           "shortVersion",
           "dateCreated",
-          "dateReleased",
-          "version"
+          "dateReleased"
         ],
         "title": "IssueReleaseSchema",
         "type": "object"
@@ -17347,10 +17332,6 @@
       },
       "ProjectReference": {
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
           "platform": {
             "anyOf": [
               {
@@ -17378,11 +17359,15 @@
             "maxLength": 64,
             "title": "Name",
             "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
           }
         },
         "required": [
-          "id",
-          "name"
+          "name",
+          "id"
         ],
         "title": "ProjectReference",
         "type": "object"
@@ -17541,6 +17526,23 @@
       },
       "IssueSchema": {
         "properties": {
+          "title": {
+            "maxLength": 255,
+            "title": "Title",
+            "type": "string"
+          },
+          "culprit": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Culprit"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -17718,26 +17720,10 @@
                 "type": "null"
               }
             ]
-          },
-          "title": {
-            "maxLength": 255,
-            "title": "Title",
-            "type": "string"
-          },
-          "culprit": {
-            "anyOf": [
-              {
-                "maxLength": 1024,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Culprit"
           }
         },
         "required": [
+          "title",
           "id",
           "count",
           "type",
@@ -17748,8 +17734,7 @@
           "shortId",
           "numComments",
           "firstSeen",
-          "lastSeen",
-          "title"
+          "lastSeen"
         ],
         "title": "IssueSchema",
         "type": "object"
@@ -18511,6 +18496,24 @@
             "title": "Name",
             "type": "string"
           },
+          "slug": {
+            "description": "The name in all lowercase, suitable for URL identification",
+            "maxLength": 200,
+            "title": "Slug",
+            "type": "string"
+          },
+          "isAcceptingEvents": {
+            "default": true,
+            "description": "When false, every incoming event for this organization is rejected with a 429. Set by hand only: quota enforcement uses event_throttle_rate instead, so this stays off until someone turns it back on.",
+            "title": "Is Accepting Events",
+            "type": "boolean"
+          },
+          "eventThrottleRate": {
+            "default": 0,
+            "description": "Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.",
+            "title": "Event Throttle Rate",
+            "type": "integer"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -18558,31 +18561,13 @@
             "default": false,
             "title": "Require2Fa",
             "type": "boolean"
-          },
-          "slug": {
-            "description": "The name in all lowercase, suitable for URL identification",
-            "maxLength": 200,
-            "title": "Slug",
-            "type": "string"
-          },
-          "isAcceptingEvents": {
-            "default": true,
-            "description": "When false, every incoming event for this organization is rejected with a 429. Set by hand only: quota enforcement uses event_throttle_rate instead, so this stays off until someone turns it back on.",
-            "title": "Is Accepting Events",
-            "type": "boolean"
-          },
-          "eventThrottleRate": {
-            "default": 0,
-            "description": "Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.",
-            "title": "Event Throttle Rate",
-            "type": "integer"
           }
         },
         "required": [
           "name",
+          "slug",
           "id",
-          "dateCreated",
-          "slug"
+          "dateCreated"
         ],
         "title": "OrganizationSchema",
         "type": "object"
@@ -18595,54 +18580,6 @@
             "title": "Name",
             "type": "string"
           },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "dateCreated": {
-            "format": "date-time",
-            "title": "Datecreated",
-            "type": "string"
-          },
-          "status": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "default": {
-              "id": "active",
-              "name": "active"
-            },
-            "title": "Status",
-            "type": "object"
-          },
-          "avatar": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "default": {
-              "avatarType": "",
-              "avatarUuid": null
-            },
-            "title": "Avatar",
-            "type": "object"
-          },
-          "isEarlyAdopter": {
-            "default": false,
-            "title": "Isearlyadopter",
-            "type": "boolean"
-          },
-          "require2fa": {
-            "default": false,
-            "title": "Require2Fa",
-            "type": "boolean"
-          },
           "slug": {
             "description": "The name in all lowercase, suitable for URL identification",
             "maxLength": 200,
@@ -18660,6 +18597,12 @@
             "description": "Percentage of this organization's incoming events to drop. Set automatically by the quota check, which overwrites anything entered here; 100 rejects everything, as clearing is_accepting_events does.",
             "title": "Event Throttle Rate",
             "type": "integer"
+          },
+          "openMembership": {
+            "default": true,
+            "description": "Allow any organization member to join any team",
+            "title": "Open Membership",
+            "type": "boolean"
           },
           "projects": {
             "items": {
@@ -18701,21 +18644,63 @@
             "title": "Access",
             "type": "array"
           },
-          "openMembership": {
-            "default": true,
-            "description": "Allow any organization member to join any team",
-            "title": "Open Membership",
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "dateCreated": {
+            "format": "date-time",
+            "title": "Datecreated",
+            "type": "string"
+          },
+          "status": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {
+              "id": "active",
+              "name": "active"
+            },
+            "title": "Status",
+            "type": "object"
+          },
+          "avatar": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "default": {
+              "avatarType": "",
+              "avatarUuid": null
+            },
+            "title": "Avatar",
+            "type": "object"
+          },
+          "isEarlyAdopter": {
+            "default": false,
+            "title": "Isearlyadopter",
+            "type": "boolean"
+          },
+          "require2fa": {
+            "default": false,
+            "title": "Require2Fa",
             "type": "boolean"
           }
         },
         "required": [
           "name",
-          "id",
-          "dateCreated",
           "slug",
           "projects",
           "teams",
-          "access"
+          "access",
+          "id",
+          "dateCreated"
         ],
         "title": "OrganizationDetailSchema",
         "type": "object"
@@ -18894,18 +18879,18 @@
       "TeamSlugSchema": {
         "description": "Used in relations including organization projects",
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
           "slug": {
             "title": "Slug",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
             "type": "string"
           }
         },
         "required": [
-          "id",
-          "slug"
+          "slug",
+          "id"
         ],
         "title": "TeamSlugSchema",
         "type": "object"
@@ -19308,36 +19293,6 @@
       },
       "OrganizationSocialAppSchema": {
         "properties": {
-          "serverUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Serverurl"
-          },
-          "brand": {
-            "title": "Brand",
-            "type": "string"
-          },
-          "callbackUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Callbackurl"
-          },
-          "loginUrl": {
-            "title": "Loginurl",
-            "type": "string"
-          },
           "id": {
             "anyOf": [
               {
@@ -19376,16 +19331,46 @@
             "maxLength": 191,
             "title": "Client Id",
             "type": "string"
+          },
+          "serverUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serverurl"
+          },
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "callbackUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callbackurl"
+          },
+          "loginUrl": {
+            "title": "Loginurl",
+            "type": "string"
           }
         },
         "required": [
+          "name",
+          "provider",
+          "clientID",
           "serverUrl",
           "brand",
           "callbackUrl",
-          "loginUrl",
-          "name",
-          "provider",
-          "clientID"
+          "loginUrl"
         ],
         "title": "OrganizationSocialAppSchema",
         "type": "object"
@@ -19553,12 +19538,12 @@
       },
       "TransactionGroupSchema": {
         "properties": {
-          "project": {
-            "title": "Project",
-            "type": "integer"
-          },
           "id": {
             "title": "Id",
+            "type": "integer"
+          },
+          "project": {
+            "title": "Project",
             "type": "integer"
           },
           "transaction": {
@@ -19653,8 +19638,8 @@
           }
         },
         "required": [
-          "project",
           "id",
+          "project",
           "transaction",
           "op",
           "firstSeen",
@@ -20072,55 +20057,8 @@
         "title": "ProjectOrganizationSchema",
         "type": "object"
       },
-      "ProjectIn": {
-        "properties": {
-          "name": {
-            "maxLength": 64,
-            "title": "Name",
-            "type": "string"
-          },
-          "slug": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Slug"
-          },
-          "platform": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Platform"
-          },
-          "eventThrottleRate": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Eventthrottlerate"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "ProjectIn",
-        "type": "object"
-      },
-      "ProjectSchema": {
-        "description": "A project is an organizational unit for GlitchTip events. It may contain\nDSN keys, be connected to exactly one organization, and provide user permissions\nthrough teams.",
+      "ProjectOrganizationTeamSchema": {
+        "description": "Project detail with organization and related teams",
         "properties": {
           "name": {
             "maxLength": 64,
@@ -20234,6 +20172,16 @@
             "description": "Probability (in percent) on how many events are throttled. Used for throttling at project level",
             "title": "Event Throttle Rate",
             "type": "integer"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationSchema"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamSlugSchema"
+            },
+            "title": "Teams",
+            "type": "array"
           }
         },
         "required": [
@@ -20241,9 +20189,219 @@
           "id",
           "isMember",
           "scrubIPAddresses",
+          "dateCreated",
+          "organization",
+          "teams"
+        ],
+        "title": "ProjectOrganizationTeamSchema",
+        "type": "object"
+      },
+      "ProjectUpdate": {
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "eventThrottleRate": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Eventthrottlerate",
+            "type": "integer"
+          }
+        },
+        "title": "ProjectUpdate",
+        "type": "object"
+      },
+      "ProjectSchema": {
+        "description": "A project is an organizational unit for GlitchTip events. It may contain\nDSN keys, be connected to exactly one organization, and provide user permissions\nthrough teams.",
+        "properties": {
+          "firstEvent": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Event"
+          },
+          "name": {
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "scrubIPAddresses": {
+            "title": "Scrubipaddresses",
+            "type": "boolean"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "eventThrottleRate": {
+            "default": 0,
+            "description": "Probability (in percent) on how many events are throttled. Used for throttling at project level",
+            "title": "Event Throttle Rate",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "avatar": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "default": {
+              "avatarType": "",
+              "avatarUuid": null
+            },
+            "title": "Avatar",
+            "type": "object"
+          },
+          "color": {
+            "default": "",
+            "title": "Color",
+            "type": "string"
+          },
+          "features": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "hasAccess": {
+            "default": true,
+            "title": "Hasaccess",
+            "type": "boolean"
+          },
+          "isBookmarked": {
+            "default": false,
+            "title": "Isbookmarked",
+            "type": "boolean"
+          },
+          "isInternal": {
+            "default": false,
+            "title": "Isinternal",
+            "type": "boolean"
+          },
+          "isMember": {
+            "title": "Ismember",
+            "type": "boolean"
+          },
+          "isPublic": {
+            "default": false,
+            "title": "Ispublic",
+            "type": "boolean"
+          },
+          "dateCreated": {
+            "format": "date-time",
+            "title": "Datecreated",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "scrubIPAddresses",
+          "id",
+          "isMember",
           "dateCreated"
         ],
         "title": "ProjectSchema",
+        "type": "object"
+      },
+      "ProjectIn": {
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "eventThrottleRate": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Eventthrottlerate",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProjectIn",
         "type": "object"
       },
       "KeyRateLimit": {
@@ -20443,10 +20601,6 @@
       },
       "StripeNestedPriceSchema": {
         "properties": {
-          "stripeID": {
-            "title": "Stripeid",
-            "type": "string"
-          },
           "price": {
             "title": "Price",
             "type": "string"
@@ -20456,20 +20610,32 @@
             "maxLength": 20,
             "title": "Interval",
             "type": "string"
+          },
+          "stripeID": {
+            "title": "Stripeid",
+            "type": "string"
           }
         },
         "required": [
-          "stripeID",
-          "price"
+          "price",
+          "stripeID"
         ],
         "title": "StripeNestedPriceSchema",
         "type": "object"
       },
       "StripeProductExpandedPriceSchema": {
         "properties": {
-          "stripeID": {
-            "title": "Stripeid",
+          "name": {
+            "title": "Name",
             "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
           },
           "defaultPrice": {
             "$ref": "#/components/schemas/StripeNestedPriceSchema"
@@ -20488,27 +20654,19 @@
             "title": "Marketingfeatures",
             "type": "array"
           },
-          "events": {
-            "title": "Events",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "description": {
-            "title": "Description",
+          "stripeID": {
+            "title": "Stripeid",
             "type": "string"
           }
         },
         "required": [
-          "stripeID",
+          "name",
+          "description",
+          "events",
           "defaultPrice",
           "prices",
           "marketingFeatures",
-          "events",
-          "name",
-          "description"
+          "stripeID"
         ],
         "title": "StripeProductExpandedPriceSchema",
         "type": "object"
@@ -20523,14 +20681,6 @@
       },
       "StripeProductSchema": {
         "properties": {
-          "stripeID": {
-            "title": "Stripeid",
-            "type": "string"
-          },
-          "events": {
-            "title": "Events",
-            "type": "integer"
-          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -20538,6 +20688,10 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
           },
           "default_price_id": {
             "anyOf": [
@@ -20549,42 +20703,23 @@
               }
             ],
             "title": "Default Price"
+          },
+          "stripeID": {
+            "title": "Stripeid",
+            "type": "string"
           }
         },
         "required": [
-          "stripeID",
-          "events",
           "name",
-          "description"
+          "description",
+          "events",
+          "stripeID"
         ],
         "title": "StripeProductSchema",
         "type": "object"
       },
       "StripeSubscriptionSchema": {
         "properties": {
-          "stripeID": {
-            "title": "Stripeid",
-            "type": "string"
-          },
-          "product": {
-            "$ref": "#/components/schemas/StripeProductSchema"
-          },
-          "price": {
-            "$ref": "#/components/schemas/StripeNestedPriceSchema"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SubscriptionStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "collectionMethod": {
-            "$ref": "#/components/schemas/CollectionMethod"
-          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -20628,18 +20763,41 @@
               }
             ],
             "title": "Subscription Cycle End"
+          },
+          "product": {
+            "$ref": "#/components/schemas/StripeProductSchema"
+          },
+          "price": {
+            "$ref": "#/components/schemas/StripeNestedPriceSchema"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "collectionMethod": {
+            "$ref": "#/components/schemas/CollectionMethod"
+          },
+          "stripeID": {
+            "title": "Stripeid",
+            "type": "string"
           }
         },
         "required": [
-          "stripeID",
+          "created",
+          "currentPeriodStart",
+          "currentPeriodEnd",
+          "startDate",
           "product",
           "price",
           "status",
           "collectionMethod",
-          "created",
-          "currentPeriodStart",
-          "currentPeriodEnd",
-          "startDate"
+          "stripeID"
         ],
         "title": "StripeSubscriptionSchema",
         "type": "object"
@@ -20919,15 +21077,6 @@
       },
       "RepositorySchema": {
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "dateCreated": {
-            "format": "date-time",
-            "title": "Datecreated",
-            "type": "string"
-          },
           "name": {
             "maxLength": 200,
             "title": "Name",
@@ -20961,12 +21110,21 @@
               }
             ],
             "title": "Provider"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "dateCreated": {
+            "format": "date-time",
+            "title": "Datecreated",
+            "type": "string"
           }
         },
         "required": [
+          "name",
           "id",
-          "dateCreated",
-          "name"
+          "dateCreated"
         ],
         "title": "RepositorySchema",
         "type": "object"
@@ -21105,11 +21263,6 @@
       },
       "MonitorCheckSchema": {
         "properties": {
-          "startCheck": {
-            "format": "date-time",
-            "title": "Startcheck",
-            "type": "string"
-          },
           "isUp": {
             "title": "Is Up",
             "type": "boolean"
@@ -21125,17 +21278,129 @@
             ],
             "default": 0,
             "title": "Reason"
+          },
+          "startCheck": {
+            "format": "date-time",
+            "title": "Startcheck",
+            "type": "string"
+          },
+          "reasonDetail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasondetail"
           }
         },
         "required": [
-          "startCheck",
-          "isUp"
+          "isUp",
+          "startCheck"
         ],
         "title": "MonitorCheckSchema",
         "type": "object"
       },
       "MonitorSchema": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "ID"
+          },
+          "monitorType": {
+            "$ref": "#/components/schemas/MonitorType"
+          },
+          "endpointID": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Used for referencing heartbeat endpoint",
+            "title": "Endpoint Id"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "expectedStatus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 200,
+            "title": "Expected Status"
+          },
+          "expectedBody": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Body"
+          },
+          "interval": {
+            "default": 60,
+            "title": "Interval",
+            "type": "integer"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blank implies default value of 20",
+            "title": "Timeout"
+          },
+          "confirmationThreshold": {
+            "default": 1,
+            "description": "Number of consecutive failed checks before the monitor is considered down and a notification is sent. 1 alerts on the first failure.",
+            "title": "Confirmation Threshold",
+            "type": "integer"
+          },
           "projectID": {
             "anyOf": [
               {
@@ -21223,115 +21488,19 @@
           "organizationID": {
             "title": "Organizationid",
             "type": "integer"
-          },
-          "monitorType": {
-            "$ref": "#/components/schemas/MonitorType"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "ID"
-          },
-          "endpointID": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Used for referencing heartbeat endpoint",
-            "title": "Endpoint Id"
-          },
-          "created": {
-            "format": "date-time",
-            "title": "Created",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "title": "Name",
-            "type": "string"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          },
-          "expectedStatus": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": 200,
-            "title": "Expected Status"
-          },
-          "expectedBody": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Body"
-          },
-          "interval": {
-            "default": 60,
-            "title": "Interval",
-            "type": "integer"
-          },
-          "timeout": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Blank implies default value of 20",
-            "title": "Timeout"
-          },
-          "confirmationThreshold": {
-            "default": 1,
-            "description": "Number of consecutive failed checks before the monitor is considered down and a notification is sent. 1 alerts on the first failure.",
-            "title": "Confirmation Threshold",
-            "type": "integer"
           }
         },
         "required": [
+          "monitorType",
+          "created",
+          "name",
           "projectID",
           "environmentID",
           "isUp",
           "lastChange",
           "heartbeatEndpoint",
           "checks",
-          "organizationID",
-          "monitorType",
-          "created",
-          "name"
+          "organizationID"
         ],
         "title": "MonitorSchema",
         "type": "object"
@@ -21350,69 +21519,6 @@
       },
       "MonitorIn": {
         "properties": {
-          "expectedBody": {
-            "title": "Expectedbody",
-            "type": "string"
-          },
-          "expectedStatus": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expectedstatus"
-          },
-          "interval": {
-            "maximum": 86400,
-            "minimum": 1,
-            "title": "Interval",
-            "type": "integer"
-          },
-          "timeout": {
-            "anyOf": [
-              {
-                "maximum": 60,
-                "minimum": 1,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Timeout"
-          },
-          "confirmationThreshold": {
-            "default": 1,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Confirmationthreshold",
-            "type": "integer"
-          },
-          "project": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project"
-          },
-          "environmentID": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Environmentid"
-          },
           "monitorType": {
             "default": "Ping",
             "maxLength": 12,
@@ -21435,14 +21541,77 @@
               }
             ],
             "title": "Url"
+          },
+          "interval": {
+            "maximum": 86400,
+            "minimum": 1,
+            "title": "Interval",
+            "type": "integer"
+          },
+          "confirmationThreshold": {
+            "default": 1,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Confirmationthreshold",
+            "type": "integer"
+          },
+          "expectedBody": {
+            "title": "Expectedbody",
+            "type": "string"
+          },
+          "expectedStatus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedstatus"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "maximum": 60,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "environmentID": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environmentid"
           }
         },
         "required": [
+          "name",
+          "interval",
           "expectedBody",
           "expectedStatus",
-          "interval",
-          "timeout",
-          "name"
+          "timeout"
         ],
         "title": "MonitorIn",
         "type": "object"
@@ -21454,6 +21623,17 @@
             "format": "date-time",
             "title": "Startcheck",
             "type": "string"
+          },
+          "reasonDetail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasondetail"
           },
           "isUp": {
             "title": "Is Up",
@@ -21695,22 +21875,10 @@
       },
       "StatusPageSchema": {
         "properties": {
-          "isPublic": {
-            "description": "When true, the status page URL is publicly accessible",
-            "title": "Is Public",
-            "type": "boolean"
-          },
           "name": {
             "maxLength": 200,
             "title": "Name",
             "type": "string"
-          },
-          "monitors": {
-            "items": {
-              "$ref": "#/components/schemas/MonitorSchema"
-            },
-            "title": "Monitors",
-            "type": "array"
           },
           "slug": {
             "anyOf": [
@@ -21723,11 +21891,23 @@
               }
             ],
             "title": "Slug"
+          },
+          "isPublic": {
+            "description": "When true, the status page URL is publicly accessible",
+            "title": "Is Public",
+            "type": "boolean"
+          },
+          "monitors": {
+            "items": {
+              "$ref": "#/components/schemas/MonitorSchema"
+            },
+            "title": "Monitors",
+            "type": "array"
           }
         },
         "required": [
-          "isPublic",
           "name",
+          "isPublic",
           "monitors"
         ],
         "title": "StatusPageSchema",
@@ -21735,15 +21915,15 @@
       },
       "StatusPageIn": {
         "properties": {
-          "isPublic": {
-            "default": false,
-            "title": "Ispublic",
-            "type": "boolean"
-          },
           "name": {
             "maxLength": 200,
             "title": "Name",
             "type": "string"
+          },
+          "isPublic": {
+            "default": false,
+            "title": "Ispublic",
+            "type": "boolean"
           }
         },
         "required": [
@@ -21849,9 +22029,6 @@
       },
       "UserIn": {
         "properties": {
-          "options": {
-            "$ref": "#/components/schemas/UserOptions"
-          },
           "name": {
             "anyOf": [
               {
@@ -21863,6 +22040,9 @@
               }
             ],
             "title": "Name"
+          },
+          "options": {
+            "$ref": "#/components/schemas/UserOptions"
           }
         },
         "required": [
@@ -21873,6 +22053,11 @@
       },
       "EmailAddressSchema": {
         "properties": {
+          "email": {
+            "maxLength": 254,
+            "title": "Email Address",
+            "type": "string"
+          },
           "isPrimary": {
             "title": "Isprimary",
             "type": "boolean"
@@ -21880,17 +22065,12 @@
           "isVerified": {
             "title": "Isverified",
             "type": "boolean"
-          },
-          "email": {
-            "maxLength": 254,
-            "title": "Email Address",
-            "type": "string"
           }
         },
         "required": [
+          "email",
           "isPrimary",
-          "isVerified",
-          "email"
+          "isVerified"
         ],
         "title": "EmailAddressSchema",
         "type": "object"
@@ -22011,60 +22191,6 @@
       },
       "ReleaseSchema": {
         "properties": {
-          "ref": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ref"
-          },
-          "dateReleased": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Datereleased"
-          },
-          "version": {
-            "maxLength": 255,
-            "title": "Version",
-            "type": "string"
-          },
-          "dateCreated": {
-            "format": "date-time",
-            "title": "Datecreated",
-            "type": "string"
-          },
-          "shortVersion": {
-            "title": "Shortversion",
-            "type": "string"
-          },
-          "projects": {
-            "items": {
-              "$ref": "#/components/schemas/NameSlugProjectSchema"
-            },
-            "title": "Projects",
-            "type": "array"
-          },
-          "repository": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReleaseRepositorySchema"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "url": {
             "anyOf": [
               {
@@ -22089,14 +22215,68 @@
             "default": 0,
             "title": "Deploy Count",
             "type": "integer"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/NameSlugProjectSchema"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "version": {
+            "maxLength": 255,
+            "title": "Version",
+            "type": "string"
+          },
+          "dateCreated": {
+            "format": "date-time",
+            "title": "Datecreated",
+            "type": "string"
+          },
+          "dateReleased": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datereleased"
+          },
+          "shortVersion": {
+            "title": "Shortversion",
+            "type": "string"
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseRepositorySchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
           }
         },
         "required": [
-          "dateReleased",
+          "projects",
           "version",
           "dateCreated",
-          "shortVersion",
-          "projects"
+          "dateReleased",
+          "shortVersion"
         ],
         "title": "ReleaseSchema",
         "type": "object"
@@ -22266,35 +22446,6 @@
       },
       "DeploySchema": {
         "properties": {
-          "dateCreated": {
-            "format": "date-time",
-            "title": "Datecreated",
-            "type": "string"
-          },
-          "dateStarted": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Datestarted"
-          },
-          "dateFinished": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Datefinished"
-          },
           "id": {
             "anyOf": [
               {
@@ -22323,13 +22474,42 @@
             ],
             "default": "",
             "title": "Url"
+          },
+          "dateCreated": {
+            "format": "date-time",
+            "title": "Datecreated",
+            "type": "string"
+          },
+          "dateStarted": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datestarted"
+          },
+          "dateFinished": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datefinished"
           }
         },
         "required": [
+          "environment",
           "dateCreated",
           "dateStarted",
-          "dateFinished",
-          "environment"
+          "dateFinished"
         ],
         "title": "DeploySchema",
         "type": "object"
@@ -22571,6 +22751,11 @@
         "scheme": "bearer"
       },
       "SessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid"
+      },
+      "SessionOnlyAuth": {
         "type": "apiKey",
         "in": "cookie",
         "name": "sessionid"

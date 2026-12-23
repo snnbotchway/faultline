@@ -13,7 +13,7 @@
 #   5. date each release as dev/sample-events.ts says
 #
 # It reaches into the backend's tables, so it is tied to the backend version pinned in
-# dev/compose.yml (checked against GlitchTip 7.0.0). Running it again changes nothing.
+# dev/compose.yml (checked against GlitchTip 7.0.0 and 7.0.3). Running it again changes nothing.
 #
 # Run by dev/seed.ts:
 #   docker compose -f dev/compose.yml exec -T -e SEED_ORG=… -e SEED_RELEASES=… web ./manage.py shell -c "$(cat dev/backdate.py)"

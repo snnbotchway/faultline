@@ -24,7 +24,7 @@ services:
   valkey:
     image: valkey/valkey:8
   web:
-    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.0}
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3}
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_started }
@@ -54,7 +54,7 @@ services:
   # The same image under a base path, for the sub-path e2e test, in front of a GlitchTip under the same path.
   web-subpath:
     profiles: [app]
-    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.0}
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3}
     depends_on:
       web: { condition: service_healthy }
     environment:

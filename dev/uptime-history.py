@@ -7,7 +7,7 @@
 # puts the listed monitors on the status page, which the API cannot do.
 #
 # It reaches into the backend's tables, so it is tied to the backend version pinned in
-# dev/compose.yml (checked against GlitchTip 7.0.0). A monitor that already has its history is
+# dev/compose.yml (checked against GlitchTip 7.0.0 and 7.0.3). A monitor that already has its history is
 # left alone, so running it again changes nothing.
 #
 # Run by dev/seed.ts:

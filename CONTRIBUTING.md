@@ -14,7 +14,7 @@ You need [Bun](https://bun.sh) and Docker.
 
 ```sh
 bun install
-bun run backend:up         # GlitchTip 7.0.0 + Postgres + Valkey on :8600
+bun run backend:up         # GlitchTip 7.0.3 + Postgres + Valkey on :8600
 bun run seed:performance   # demo@example.com / demo-pass-123, org demo-co, with transactions and logs
 bun run dev                # http://localhost:5190
 ```

@@ -1,7 +1,7 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { HttpStatus, hasStatus } from '@/api/client'
-import { projectSlug, projectsQuery } from '@/api/organizations'
+import { instanceSettingsQuery, projectSlug, projectsQuery } from '@/api/organizations'
 import {
   nPlusOneQuery,
   transactionGroupQuery,
@@ -13,8 +13,9 @@ import {
   type TrendDay,
 } from '@/api/performance'
 import { recentReleasesQuery } from '@/api/releases'
+import { isAtLeast } from '@/api/version'
 import { releaseMarks } from '@/features/issues/trend'
-import { averageRequest, patternKey, regression, releaseAt, shareOfRequest, spanTimePerRequest, weekAxis, type Regression } from './measures'
+import { NameScope, averageRequest, patternKey, regression, releaseAt, shareOfRequest, sharesName, spanTimePerRequest, weekAxis, type Regression } from './measures'
 import { transactionSort, type PerformanceSearch } from './search'
 
 // A transaction counts as failing from this share of failed requests, in percent.
@@ -47,14 +48,11 @@ const collect = (ids: number[]) => (results: UseQueryResult<TrendDay[]>[]) => {
   return { trends, settled: results.filter((result) => !result.isPending).length }
 }
 
-// The backend keys a transaction's trend, span breakdown and repeated queries by its name alone, so
-// transactions that share a name (in two projects, or with two methods) share them too. These are the
-// names that more than one of `groups` has.
-function sharedNames(groups: TransactionGroup[]) {
-  const seen = new Set<string>()
-  const shared = new Set<string>()
-  for (const group of groups) (seen.has(group.transaction) ? shared : seen).add(group.transaction)
-  return shared
+// GlitchTip keys a transaction's trend and span breakdown by its name, whatever its method: across the
+// organization before 7.0.1, within its project since. Repeated queries go by name across the projects asked for.
+function useTrendScope() {
+  const version = useQuery(instanceSettingsQuery).data?.version
+  return isAtLeast(version, '7.0.1') ? NameScope.project : NameScope.organization
 }
 
 function useWeek(org: string, updatedAt: number) {
@@ -75,6 +73,7 @@ export function useTransactions(org: string, search: Pick<PerformanceSearch, 'or
   const patterns = useQuery(nPlusOneQuery(org, { project }))
   const projects = useQuery(projectsQuery(org)).data
   const { axis, marks } = useWeek(org, list.dataUpdatedAt)
+  const trendScope = useTrendScope()
 
   const groups = list.data
   const trendIds = useMemo(
@@ -87,27 +86,22 @@ export function useTransactions(org: string, search: Pick<PerformanceSearch, 'or
   )
   const combine = useMemo(() => collect(trendIds), [trendIds])
   const { trends, settled } = useQueries({ queries: trendIds.map((id) => transactionTrendQuery(org, String(id))), combine })
-  // A trend mixes every transaction of its name across projects; repeated queries do within the
-  // projects they are asked for.
-  const { trendShared, repeatShared } = useMemo(
-    () => ({
-      trendShared: sharedNames(everything ?? []),
-      repeatShared: sharedNames((everything ?? []).filter((group) => !project || project.includes(group.project))),
-    }),
-    [everything, project],
-  )
+  const { trendShared, repeatShared } = useMemo(() => {
+    const asked = (everything ?? []).filter((group) => !project || project.includes(group.project))
+    return { trendShared: sharesName(everything ?? [], trendScope), repeatShared: sharesName(asked, NameScope.organization) }
+  }, [everything, project, trendScope])
 
   const transactions = useMemo(() => {
     const all = (groups ?? []).reduce((sum, group) => sum + group.count * group.avgDuration, 0)
     return (groups ?? []).map((group): Transaction => {
-      const slower = trendShared.has(group.transaction) ? undefined : regression(spanTimePerRequest(trends.get(group.id), axis))
+      const slower = trendShared(group) ? undefined : regression(spanTimePerRequest(trends.get(group.id), axis))
       const totalTime = group.count * group.avgDuration
       return {
         group,
         project: projectSlug(projects, group.project),
         totalTime,
         share: all > 0 ? totalTime / all : 0,
-        repeats: repeatShared.has(group.transaction) ? [] : (patterns.data ?? []).filter((pattern) => pattern.transactionName === group.transaction),
+        repeats: repeatShared(group) ? [] : (patterns.data ?? []).filter((pattern) => pattern.transactionName === group.transaction),
         slower,
         since: slower && releaseAt(marks, axis, slower.since),
         failing: group.errorRate >= FAILING_PERCENT,
@@ -118,11 +112,12 @@ export function useTransactions(org: string, search: Pick<PerformanceSearch, 'or
   const repeats = useMemo(
     () =>
       (patterns.data ?? []).map((pattern): Repeat => {
-        const shared = repeatShared.has(pattern.transactionName)
+        const named = everything?.find((group) => group.transaction === pattern.transactionName)
+        const shared = !!named && repeatShared(named)
         const transaction = shared ? undefined : transactions.find((item) => item.group.transaction === pattern.transactionName)
         return { ...pattern, key: patternKey(pattern), transaction, shared, ...shareOfRequest(pattern, transaction?.group.avgDuration) }
       }),
-    [patterns.data, transactions, repeatShared],
+    [patterns.data, transactions, everything, repeatShared],
   )
 
   return {
@@ -155,14 +150,14 @@ export function useTransaction(org: string, id: string) {
   const all = useQuery(transactionGroupsQuery(org, {}))
   const everything = all.data
   const { axis, marks } = useWeek(org, trend.dataUpdatedAt)
+  const trendScope = useTrendScope()
   const detail = useMemo(() => {
     if (!group.data || !spans.data || !trend.data || !everything) return undefined
-    // Spans and the trend include every other transaction of this name.
-    const shared = sharedNames(everything).has(group.data.transaction)
+    const shared = sharesName(everything, trendScope)(group.data)
     const time = spanTimePerRequest(trend.data, axis, Math.max(1, spans.data.length))
     const slower = shared ? undefined : regression(time)
     return { group: group.data, request: averageRequest(group.data, spans.data, trend.data), time, slower, since: slower && releaseAt(marks, axis, slower.since), shared }
-  }, [group.data, spans.data, trend.data, everything, axis, marks])
+  }, [group.data, spans.data, trend.data, everything, axis, marks, trendScope])
   const error = group.error ?? spans.error ?? trend.error ?? all.error
   return {
     detail,

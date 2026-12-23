@@ -97,3 +97,15 @@ export function patternKey(pattern: Pick<NPlusOnePattern, 'transactionName' | 'd
 
 // The first part of a span's kind: `db` for `db.query`, `http` for `http.client`.
 export const kindOf = (op: string) => op.split('.')[0] ?? op
+
+export const NameScope = { organization: 'organization', project: 'project' } as const
+export type NameScope = (typeof NameScope)[keyof typeof NameScope]
+
+type Named = Pick<TransactionGroup, 'transaction' | 'project'>
+
+export function sharesName(groups: Named[], scope: NameScope) {
+  const key = (group: Named) => (scope === NameScope.project ? `${group.project}:${group.transaction}` : group.transaction)
+  const counts = new Map<string, number>()
+  for (const group of groups) counts.set(key(group), (counts.get(key(group)) ?? 0) + 1)
+  return (group: Named) => (counts.get(key(group)) ?? 0) > 1
+}

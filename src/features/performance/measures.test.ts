@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averageRequest, regression, releaseAt, shareOfRequest, spanTimePerRequest, weekAxis } from './measures'
+import { NameScope, averageRequest, regression, releaseAt, shareOfRequest, sharesName, spanTimePerRequest, weekAxis } from './measures'
 
 const axis = weekAxis(new Date('2026-11-14T12:30:00Z'))
 const day = (date: string, totalTime: number, transactionCount: number) => ({ date, totalTime, transactionCount, count: 0, avgDuration: 0 })
@@ -77,5 +77,24 @@ describe('share of request', () => {
 
   it('is unknown without the transaction, as when its name is shared', () => {
     expect(shareOfRequest({ spansPerTxn: 50, avgDuration: 40 }, undefined)).toEqual({ perRequest: 2000 })
+  })
+})
+
+describe('transactions that share a name', () => {
+  const [web, api, apiPost] = [
+    { transaction: '/health', project: 1 },
+    { transaction: '/health', project: 2 },
+    { transaction: '/pay', project: 2 },
+  ] as const
+
+  it('counts another project only when the backend mixes projects', () => {
+    expect(sharesName([web, api, apiPost], NameScope.organization)(web)).toBe(true)
+    expect(sharesName([web, api, apiPost], NameScope.project)(web)).toBe(false)
+  })
+
+  it('counts another method in the same project either way', () => {
+    const groups = [apiPost, { ...apiPost }]
+    expect(sharesName(groups, NameScope.project)(apiPost)).toBe(true)
+    expect(sharesName(groups, NameScope.organization)(apiPost)).toBe(true)
   })
 })

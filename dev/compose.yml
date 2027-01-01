@@ -15,14 +15,14 @@ x-env: &env
   GLITCHTIP_COLD_STORAGE_DIR: /tmp/cold-storage
 services:
   postgres:
-    image: postgres:17
+    image: postgres:19
     environment: { POSTGRES_HOST_AUTH_METHOD: trust }
     healthcheck:
       test: [CMD, pg_isready, -U, postgres]
       interval: 2s
       retries: 30
   valkey:
-    image: valkey/valkey:8
+    image: valkey/valkey:9
   web:
     image: &glitchtip glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.3@sha256:c25e1eb4cfdab78e58a9a32e6a91e2ba883151c3424ae82673b275318436150a}
     depends_on:

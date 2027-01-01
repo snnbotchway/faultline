@@ -1,5 +1,5 @@
 # The SPA is static, so build it once on the native platform for every target arch.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4 AS build
+FROM --platform=$BUILDPLATFORM oven/bun:1.5 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
